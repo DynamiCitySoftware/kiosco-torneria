@@ -1,4 +1,4 @@
-# Ruta: tests/test_catalogo_programas.py en PC LAB - archivo nuevo completo
+# tests/test_catalogo_programas.py
 from pathlib import Path
 
 from centros_de_trabajo.estaciones.plato.catalogo_programas import listar_programas
@@ -8,13 +8,13 @@ PROGRAMA_VALIDO = """\
 G21
 G90
 F60
-G0 A0
-G1 A30
-G1 A60
-G1 A90
+G0 X0 Y0
+G1 X10 Y0
+G1 X10 Y1
+G1 X0 Y1
 """
 
-PROGRAMA_INVALIDO = "G21\nG90\nM3\nG1 A30\n"
+PROGRAMA_INVALIDO = "G21\nG90\nM3\nG1 X10\n"
 
 
 def _escribir(carpeta: Path, nombre: str, texto: str) -> Path:
@@ -38,7 +38,10 @@ def test_lista_ordenada_y_solo_extensiones_validas(tmp_path: Path):
 
     entradas = listar_programas(tmp_path)
 
-    assert [e.nombre for e in entradas] == ["a_plato.tap", "b_plato.nc"]
+    assert [entrada.nombre for entrada in entradas] == [
+        "a_plato.tap",
+        "b_plato.nc",
+    ]
 
 
 def test_marca_valido_e_invalido_sin_ocultar(tmp_path: Path):
@@ -46,7 +49,7 @@ def test_marca_valido_e_invalido_sin_ocultar(tmp_path: Path):
     _escribir(tmp_path, "mal.nc", PROGRAMA_INVALIDO)
 
     entradas = listar_programas(tmp_path)
-    por_nombre = {e.nombre: e for e in entradas}
+    por_nombre = {entrada.nombre: entrada for entrada in entradas}
 
     assert por_nombre["ok.nc"].valido is True
     assert por_nombre["ok.nc"].cantidad_lineas == 7
@@ -57,9 +60,12 @@ def test_marca_valido_e_invalido_sin_ocultar(tmp_path: Path):
 def test_archivo_ilegible_no_rompe_listado(tmp_path: Path, monkeypatch):
     buena = _escribir(tmp_path, "ok.nc", PROGRAMA_VALIDO)
     _escribir(tmp_path, "roto.nc", PROGRAMA_VALIDO)
-    real_desde_archivo = __import__(
-        "centros_de_trabajo.estaciones.plato.modelo_programa", fromlist=["ProgramaG"]
-    ).ProgramaG.desde_archivo
+
+    modelo_programa = __import__(
+        "centros_de_trabajo.estaciones.plato.modelo_programa",
+        fromlist=["ProgramaG"],
+    )
+    real_desde_archivo = modelo_programa.ProgramaG.desde_archivo
 
     def falla_selectiva(ruta: Path):
         if ruta.name == "roto.nc":
@@ -72,7 +78,7 @@ def test_archivo_ilegible_no_rompe_listado(tmp_path: Path, monkeypatch):
     )
 
     entradas = listar_programas(tmp_path)
-    por_nombre = {e.nombre: e for e in entradas}
+    por_nombre = {entrada.nombre: entrada for entrada in entradas}
 
     assert por_nombre["ok.nc"].valido is True
     assert por_nombre["roto.nc"].valido is False

@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from centros_de_trabajo.estaciones.plato.ejecutor_plato import ejecutar_programa
 from centros_de_trabajo.estaciones.inventario_puertos import listar_puertos
 from centros_de_trabajo.estaciones.plato.catalogo_programas import (
     EntradaCatalogo,
@@ -97,12 +98,17 @@ class VentanaPlato(QMainWindow):
         self._etiqueta_detalle = QLabel("Detalle: -")
         self._etiqueta_detalle.setWordWrap(True)
         self._boton_cargar = QPushButton("CARGAR")
+
+        self._boton_ejecutar = QPushButton("EJECUTAR")
+        self._boton_ejecutar.setEnabled(False)
+
         self._boton_actualizar = QPushButton("ACTUALIZAR LISTA")
         lay_prog.addWidget(self._etiqueta_estado)
         lay_prog.addWidget(self._lista)
         lay_prog.addWidget(self._visor)
         lay_prog.addWidget(self._etiqueta_detalle)
         lay_prog.addWidget(self._boton_cargar)
+        lay_prog.addWidget(self._boton_ejecutar)
         lay_prog.addWidget(self._boton_actualizar)
         panel_programas.setLayout(lay_prog)
 
@@ -178,6 +184,7 @@ class VentanaPlato(QMainWindow):
 
         self._lista.currentRowChanged.connect(self._al_seleccionar)
         self._boton_cargar.clicked.connect(self._al_cargar)
+        self._boton_ejecutar.clicked.connect(self._al_ejecutar)
         self._boton_actualizar.clicked.connect(self.recargar)
         self._boton_actualizar_puertos.clicked.connect(self.recargar_puertos)
         self._boton_conectar.clicked.connect(self._al_conectar)
@@ -240,16 +247,98 @@ class VentanaPlato(QMainWindow):
     def _al_cargar(self) -> None:
         entrada = self._entrada_seleccionada()
         if entrada is None:
+            self.programa_cargado = None
+            self._boton_ejecutar.setEnabled(False)
             self._etiqueta_estado.setText("Elegí un programa primero")
             return
-        if not entrada.valido:
+
+        if not entrada.valido or entrada.programa is None:
             self.programa_cargado = None
+            self._boton_ejecutar.setEnabled(False)
             self._etiqueta_estado.setText(f"No cargado: {entrada.nombre} tiene errores")
-            print(f"[ui_plato] bloqueo carga {entrada.nombre} errores={len(entrada.errores)}", flush=True)
+            print(f"[ui_plato] bloqueo carga {entrada.nombre}", flush=True)
             return
+
+        # Validación adicional al cargar, antes de habilitar EJECUTAR.
+        errores = entrada.programa.validar_para_plato()
+        if errores:
+            self.programa_cargado = None
+            self._boton_ejecutar.setEnabled(False)
+            self._etiqueta_estado.setText(
+                f"No cargado: {entrada.nombre} ya no pasa la validación"
+            )
+            print(
+                f"[ui_plato] bloqueo carga {entrada.nombre} "
+                f"errores={[(e.linea_nro, e.motivo) for e in errores]}",
+                flush=True,
+            )
+            return
+
         self.programa_cargado = entrada
+        self._boton_ejecutar.setEnabled(True)
         self._etiqueta_estado.setText(f"Cargado: {entrada.nombre}")
-        print(f"[ui_plato] cargado {entrada.nombre} lineas={entrada.cantidad_lineas}", flush=True)
+        print(
+            f"[ui_plato] cargado {entrada.nombre} "
+            f"lineas={entrada.cantidad_lineas}; ejecutar habilitado",
+            flush=True,
+        )
+
+    def _al_ejecutar(self) -> None:
+        entrada = self.programa_cargado
+
+        if entrada is None or entrada.programa is None:
+            self._boton_ejecutar.setEnabled(False)
+            self._etiqueta_estado.setText("No hay un programa cargado y válido")
+            print("[ui_plato] ejecucion bloqueada: sin programa cargado", flush=True)
+            return
+
+        # No confiar solo en el estado visual del botón ni en la validación anterior.
+        errores = entrada.programa.validar_para_plato()
+        if not entrada.valido or errores:
+            self._boton_ejecutar.setEnabled(False)
+            self.programa_cargado = None
+            self._etiqueta_estado.setText("Ejecución bloqueada: el programa no es válido")
+            print(
+                f"[ui_plato] ejecucion bloqueada {entrada.nombre} "
+                f"errores={[(e.linea_nro, e.motivo) for e in errores]}",
+                flush=True,
+            )
+            return
+
+        if self._serie is None:
+            self._etiqueta_estado.setText("Ejecución bloqueada: controlador desconectado")
+            print("[ui_plato] ejecucion bloqueada: sin conexion serie", flush=True)
+            return
+
+        self._boton_ejecutar.setEnabled(False)
+        print(f"[ui_plato] comienza ejecucion {entrada.nombre}", flush=True)
+
+        resultado = ejecutar_programa(entrada.programa, self._enviar_y_leer)
+
+        if resultado.ok:
+            self._etiqueta_estado.setText(
+                f"{entrada.nombre}: {resultado.mensaje}"
+            )
+            print(
+                f"[ui_plato] ejecucion finalizada nombre={entrada.nombre} "
+                f"lineas={resultado.lineas_enviadas}",
+                flush=True,
+            )
+        else:
+            self._etiqueta_estado.setText(
+                f"{entrada.nombre}: {resultado.mensaje}"
+            )
+            print(
+                f"[ui_plato] ejecucion detenida nombre={entrada.nombre} "
+                f"linea={resultado.linea_fallida} "
+                f"confirmadas={resultado.lineas_enviadas} "
+                f"motivo={resultado.mensaje}",
+                flush=True,
+            )
+
+        # El programa queda cargado; para volver a ejecutar, el operario
+        # debe presionar CARGAR y luego EJECUTAR.
+        self._boton_ejecutar.setEnabled(False)
 
     def _al_conectar(self) -> None:
         ruta = self._combo_puerto.currentData()

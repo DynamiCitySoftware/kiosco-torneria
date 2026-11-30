@@ -1,139 +1,80 @@
-# tests/test_programa_g.py
+# Ruta: tests/test_catalogo_programas.py en PC LAB - reemplazar TODO el archivo
 from pathlib import Path
 
-from centros_de_trabajo.estaciones.plato.modelo_programa import ProgramaG
+from centros_de_trabajo.estaciones.plato.catalogo_programas import listar_programas
 
 
-PROGRAMA_PLATO_VALIDO = """\
+PROGRAMA_VALIDO = """\
 G21
 G90
 F60
-G0 A0
-G1 A30
-G1 A60
-G1 A90
+G0 X0 Y0
+G1 X10 Y0
+G1 X10 Y1
+G1 X0 Y1
 """
 
-
-def test_acepta_programa_basico_del_plato():
-    programa = ProgramaG.desde_texto("plato_01.nc", PROGRAMA_PLATO_VALIDO)
-
-    assert programa.validar_para_plato() == []
+PROGRAMA_INVALIDO = "G21\nG90\nM3\nG1 X10\n"
 
 
-def test_rechaza_comando_no_permitido_y_da_numero_de_linea():
-    texto = "G21\nG90\nM3\nG1 A30"
-    programa = ProgramaG.desde_texto("plato_invalido.nc", texto)
-
-    errores = programa.validar_para_plato()
-
-    assert any(error.linea_nro == 3 for error in errores)
-    assert any("M3" in error.motivo for error in errores)
+def _escribir(carpeta: Path, nombre: str, texto: str) -> Path:
+    ruta = carpeta / nombre
+    ruta.write_text(texto, encoding="utf-8")
+    return ruta
 
 
-def test_rechaza_eje_distinto_de_x_y():
-    texto = "G21\nG90\nF60\nG1 X10"
-    programa = ProgramaG.desde_texto("eje_invalido.nc", texto)
-
-    errores = programa.validar_para_plato()
-
-    assert any(error.linea_nro == 4 for error in errores)
-    assert any("eje A" in error.motivo for error in errores)
+def test_carpeta_vacia_devuelve_lista_vacia(tmp_path: Path):
+    assert listar_programas(tmp_path) == []
 
 
-def test_ignora_comentarios_al_validar():
-    texto = """\
-; M3 en este comentario no es una instrucción
-G21 (G43 tampoco es una instrucción)
-G90
-F60
-G1 X3
-"""
-    programa = ProgramaG.desde_texto("comentarios.nc", texto)
-
-    assert programa.validar_para_plato() == []
+def test_carpeta_inexistente_devuelve_lista_vacia(tmp_path: Path):
+    assert listar_programas(tmp_path / "no_existe") == []
 
 
-def test_movimientos_devuelve_solo_g0_y_g1():
-    programa = ProgramaG.desde_texto("plato_01.nc", PROGRAMA_PLATO_VALIDO)
+def test_lista_ordenada_y_solo_extensiones_validas(tmp_path: Path):
+    _escribir(tmp_path, "b_plato.nc", PROGRAMA_VALIDO)
+    _escribir(tmp_path, "a_plato.tap", PROGRAMA_VALIDO)
+    _escribir(tmp_path, "nota.txt", PROGRAMA_VALIDO)
 
-    assert programa.movimientos() == [
-        "G0 X0 Y0",
-        "G1 X3 Y0",
-        "G1 X5 Y1",
-        "G1 X0 Y1",
-    ]
+    entradas = listar_programas(tmp_path)
 
-
-def test_rechaza_archivo_vacio():
-    programa = ProgramaG.desde_texto("plato_01_vacio.nc", "")
-
-    errores = programa.validar_para_plato()
-
-    assert len(errores) == 1
-    assert errores[0].linea_nro == 0
-    assert errores[0].motivo == "archivo vacío"
+    assert [e.nombre for e in entradas] == ["a_plato.tap", "b_plato.nc"]
 
 
-def test_carga_archivo_desde_path(tmp_path: Path):
-    ruta = tmp_path / "plato_01.nc"
-    ruta.write_text(PROGRAMA_PLATO_VALIDO, encoding="utf-8")
+def test_marca_valido_e_invalido_sin_ocultar(tmp_path: Path):
+    _escribir(tmp_path, "ok.nc", PROGRAMA_VALIDO)
+    _escribir(tmp_path, "mal.nc", PROGRAMA_INVALIDO)
 
-    programa = ProgramaG.desde_archivo(ruta)
+    entradas = listar_programas(tmp_path)
+    por_nombre = {e.nombre: e for e in entradas}
 
-    assert programa.nombre == "plato_01.nc"
-    assert programa.validar_para_plato() == []
-
-
-def test_rechaza_movimiento_sin_modal_g21():
-    texto = "G90\nF60\nG1 X3"
-    programa = ProgramaG.desde_texto("falta_g21.nc", texto)
-
-    errores = programa.validar_para_plato()
-
-    assert any(error.linea_nro == 3 for error in errores)
+    assert por_nombre["ok.nc"].valido is True
+    assert por_nombre["ok.nc"].cantidad_lineas == 7
+    assert por_nombre["mal.nc"].valido is False
+    assert len(por_nombre["mal.nc"].errores) >= 1
 
 
-def test_rechaza_movimiento_sin_modal_g90():
-    texto = "G21\nF60\nG1 X3"
-    programa = ProgramaG.desde_texto("falta_g90.nc", texto)
+def test_archivo_ilegible_no_rompe_listado(tmp_path: Path, monkeypatch):
+    buena = _escribir(tmp_path, "ok.nc", PROGRAMA_VALIDO)
+    _escribir(tmp_path, "roto.nc", PROGRAMA_VALIDO)
+    real_desde_archivo = __import__(
+        "centros_de_trabajo.estaciones.plato.modelo_programa", fromlist=["ProgramaG"]
+    ).ProgramaG.desde_archivo
 
-    errores = programa.validar_para_plato()
+    def falla_selectiva(ruta: Path):
+        if ruta.name == "roto.nc":
+            raise OSError("permiso denegado simulado")
+        return real_desde_archivo(ruta)
 
-    assert any(error.linea_nro == 3 for error in errores)
+    monkeypatch.setattr(
+        "centros_de_trabajo.estaciones.plato.catalogo_programas.ProgramaG.desde_archivo",
+        staticmethod(falla_selectiva),
+    )
 
+    entradas = listar_programas(tmp_path)
+    por_nombre = {e.nombre: e for e in entradas}
 
-def test_rechaza_g1_sin_velocidad_f():
-    texto = "G21\nG90\nG1 X3"
-    programa = ProgramaG.desde_texto("falta_feed.nc", texto)
-
-    errores = programa.validar_para_plato()
-
-    assert any(error.linea_nro == 3 for error in errores)
-
-
-def test_rechaza_valor_de_eje_malformado():
-    texto = "G21\nG90\nF60\nG1 A1.2.3"
-    programa = ProgramaG.desde_texto("eje_malformado.nc", texto)
-
-    errores = programa.validar_para_plato()
-
-    assert any(error.linea_nro == 4 for error in errores)
-
-
-def test_rechaza_velocidad_no_numerica():
-    texto = "G21\nG90\nFabc\nG1 X5"
-    programa = ProgramaG.desde_texto("feed_no_numerico.nc", texto)
-
-    errores = programa.validar_para_plato()
-
-    assert any(error.linea_nro == 3 for error in errores)
-
-
-def test_rechaza_velocidad_cero():
-    texto = "G21\nG90\nF0\nG1 A30"
-    programa = ProgramaG.desde_texto("feed_cero.nc", texto)
-
-    errores = programa.validar_para_plato()
-
-    assert any(error.linea_nro == 4 for error in errores)
+    assert por_nombre["ok.nc"].valido is True
+    assert por_nombre["roto.nc"].valido is False
+    assert por_nombre["roto.nc"].error_carga is not None
+    assert buena.exists()

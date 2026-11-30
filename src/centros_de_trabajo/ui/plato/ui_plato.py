@@ -30,7 +30,7 @@ from centros_de_trabajo.estaciones.plato.catalogo_programas import (
 BAUDIOS_POR_DEFECTO = 115200
 TIMEOUT_SERIE_SEG = 2.0
 LIMITE_X_MAX = 200.0
-LIMITE_Y_MAX = 1.0
+LIMITE_Y_MAX = 3.0
 
 
 class VentanaPlato(QMainWindow):

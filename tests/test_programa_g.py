@@ -31,14 +31,14 @@ def test_rechaza_comando_no_permitido_y_da_numero_de_linea():
     assert any("M3" in error.motivo for error in errores)
 
 
-def test_rechaza_eje_distinto_de_a():
+def test_rechaza_eje_distinto_de_x_y():
     texto = "G21\nG90\nF60\nG1 X10"
     programa = ProgramaG.desde_texto("eje_invalido.nc", texto)
 
     errores = programa.validar_para_plato()
 
     assert any(error.linea_nro == 4 for error in errores)
-    assert any("eje X" in error.motivo for error in errores)
+    assert any("eje A" in error.motivo for error in errores)
 
 
 def test_ignora_comentarios_al_validar():
@@ -47,7 +47,7 @@ def test_ignora_comentarios_al_validar():
 G21 (G43 tampoco es una instrucción)
 G90
 F60
-G1 A30
+G1 X3
 """
     programa = ProgramaG.desde_texto("comentarios.nc", texto)
 
@@ -58,15 +58,15 @@ def test_movimientos_devuelve_solo_g0_y_g1():
     programa = ProgramaG.desde_texto("plato_01.nc", PROGRAMA_PLATO_VALIDO)
 
     assert programa.movimientos() == [
-        "G0 A0",
-        "G1 A30",
-        "G1 A60",
-        "G1 A90",
+        "G0 X0 Y0",
+        "G1 X3 Y0",
+        "G1 X5 Y1",
+        "G1 X0 Y1",
     ]
 
 
 def test_rechaza_archivo_vacio():
-    programa = ProgramaG.desde_texto("vacio.nc", "")
+    programa = ProgramaG.desde_texto("plato_01_vacio.nc", "")
 
     errores = programa.validar_para_plato()
 
@@ -86,7 +86,7 @@ def test_carga_archivo_desde_path(tmp_path: Path):
 
 
 def test_rechaza_movimiento_sin_modal_g21():
-    texto = "G90\nF60\nG1 A30"
+    texto = "G90\nF60\nG1 X3"
     programa = ProgramaG.desde_texto("falta_g21.nc", texto)
 
     errores = programa.validar_para_plato()
@@ -95,7 +95,7 @@ def test_rechaza_movimiento_sin_modal_g21():
 
 
 def test_rechaza_movimiento_sin_modal_g90():
-    texto = "G21\nF60\nG1 A30"
+    texto = "G21\nF60\nG1 X3"
     programa = ProgramaG.desde_texto("falta_g90.nc", texto)
 
     errores = programa.validar_para_plato()
@@ -104,7 +104,7 @@ def test_rechaza_movimiento_sin_modal_g90():
 
 
 def test_rechaza_g1_sin_velocidad_f():
-    texto = "G21\nG90\nG1 A30"
+    texto = "G21\nG90\nG1 X3"
     programa = ProgramaG.desde_texto("falta_feed.nc", texto)
 
     errores = programa.validar_para_plato()
@@ -122,7 +122,7 @@ def test_rechaza_valor_de_eje_malformado():
 
 
 def test_rechaza_velocidad_no_numerica():
-    texto = "G21\nG90\nFabc\nG1 A30"
+    texto = "G21\nG90\nFabc\nG1 X5"
     programa = ProgramaG.desde_texto("feed_no_numerico.nc", texto)
 
     errores = programa.validar_para_plato()

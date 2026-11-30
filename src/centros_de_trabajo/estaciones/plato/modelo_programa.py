@@ -1,18 +1,16 @@
-# Ruta: src/centros_de_trabajo/estaciones/plato/modelo_programa.py en PC LAB - archivo nuevo completo
+# Ruta: src/centros_de_trabajo/estaciones/plato/modelo_programa.py en PC LAB - reemplazar TODO el archivo
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
 
 
-# VALOR_GENERICO_LIMITE es genérico: ej 20000 líneas / 500 KB para no colgar el kiosco
 MAX_LINEAS = 20000
 MAX_BYTES = 500 * 1024
 
-# Placeholder con sentido para plato que hace engranajes grandes:
-# solo movimiento en A + modales mínimos. Todo lo demás bloquea carga con aviso.
-COMANDOS_PERMITIDOS = {"G0", "G1", "G4", "G21", "G90", "F"}
-EJES_PERMITIDOS = {"A"}
+# VALOR REAL para tu fierro actual: solo X e Y. El eje A no existe, se elimina.
+COMANDOS_PERMITIDOS = {"G0", "G1", "G4", "G21", "G90", "G91", "F"}
+EJES_PERMITIDOS = {"X", "Y"}
 
 
 @dataclass(frozen=True)
@@ -29,22 +27,18 @@ class ProgramaG:
 
     @classmethod
     def desde_texto(cls, nombre: str, texto: str) -> ProgramaG:
-        lineas = texto.splitlines()
-        return cls(nombre=nombre, lineas=lineas)
+        return cls(nombre=nombre, lineas=texto.splitlines())
 
     @classmethod
     def desde_archivo(cls, ruta: Path) -> ProgramaG:
-        # VALOR_GENERICO_RUTA es genérico: ej Path("/var/lib/kiosco/programas/plato_01.nc")
         datos = ruta.read_bytes()
         if len(datos) > MAX_BYTES:
             raise ValueError(f"{ruta.name}: supera {MAX_BYTES} bytes")
-        texto = datos.decode("utf-8")
-        return cls.desde_texto(ruta.name, texto)
+        return cls.desde_texto(ruta.name, datos.decode("utf-8"))
 
     def _sin_comentario(self, linea: str) -> str:
-        # Comentarios GRBL: ';' corta, '(...)' se ignora
         sin_puntoycoma = linea.split(";")[0]
-        sin_parentesis = []
+        out = []
         dentro = False
         for ch in sin_puntoycoma:
             if ch == "(":
@@ -54,226 +48,126 @@ class ProgramaG:
                 dentro = False
                 continue
             if not dentro:
-                sin_parentesis.append(ch)
-        return "".join(sin_parentesis).strip()
+                out.append(ch)
+        return "".join(out).strip()
 
     def validar_para_plato(self) -> list[ErrorG]:
         import math
         import re
 
         errores: list[ErrorG] = []
-
         if not self.lineas:
             return [ErrorG(0, "", "archivo vacío")]
-
         if len(self.lineas) > MAX_LINEAS:
             return [ErrorG(0, "", f"supera {MAX_LINEAS} líneas")]
 
-        # Lee palabras G-code compactas o separadas por espacios:
-        # G1 A30, G1A30 y F60.
-        patron_palabra = re.compile(
-            r"([A-Za-z])\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))"
-        )
+        patron = re.compile(r"([A-Za-z])\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))")
+        g21 = False
+        g90 = False
+        g91 = False
+        feed: float | None = None
 
-        g21_activo = False
-        g90_activo = False
-        velocidad_f: float | None = None
-
-        for numero_linea, linea_cruda in enumerate(self.lineas, start=1):
-            limpia = self._sin_comentario(linea_cruda)
+        for nro, cruda in enumerate(self.lineas, start=1):
+            limpia = self._sin_comentario(cruda)
             if not limpia:
                 continue
-
             palabras: list[tuple[str, float, str]] = []
-            posicion = 0
-            fragmento_invalido: str | None = None
-
-            for coincidencia in patron_palabra.finditer(limpia):
-                separador = limpia[posicion:coincidencia.start()]
-                if separador.strip():
-                    fragmento_invalido = separador.strip()
+            pos = 0
+            invalido = None
+            for m in patron.finditer(limpia):
+                if limpia[pos:m.start()].strip():
+                    invalido = limpia[pos:m.start()].strip()
                     break
-
-                letra = coincidencia.group(1).upper()
-                texto_valor = coincidencia.group(2)
-                valor = float(texto_valor)
-
-                if not math.isfinite(valor):
-                    fragmento_invalido = coincidencia.group(0)
+                letra = m.group(1).upper()
+                try:
+                    val = float(m.group(2))
+                except ValueError:
+                    invalido = m.group(0)
                     break
-
-                palabras.append((letra, valor, coincidencia.group(0)))
-                posicion = coincidencia.end()
-
-            if fragmento_invalido is None and limpia[posicion:].strip():
-                fragmento_invalido = limpia[posicion:].strip()
-
-            if fragmento_invalido is not None or not palabras:
-                detalle = fragmento_invalido or limpia
-                errores.append(
-                    ErrorG(
-                        numero_linea,
-                        linea_cruda,
-                        f"palabra o valor inválido: {detalle}",
-                    )
-                )
+                if not math.isfinite(val):
+                    invalido = m.group(0)
+                    break
+                palabras.append((letra, val, m.group(0)))
+                pos = m.end()
+            if invalido is None and limpia[pos:].strip():
+                invalido = limpia[pos:].strip()
+            if invalido is not None or not palabras:
+                errores.append(ErrorG(nro, cruda, f"palabra o valor inválido: {invalido or limpia}"))
                 continue
 
             codigos_g: list[str] = []
-            linea_invalida = False
-
-            for letra, valor, palabra_original in palabras:
+            mal = False
+            for letra, val, orig in palabras:
                 if letra == "G":
-                    if not valor.is_integer():
-                        errores.append(
-                            ErrorG(
-                                numero_linea,
-                                linea_cruda,
-                                f"código G inválido: {palabra_original}",
-                            )
-                        )
-                        linea_invalida = True
+                    if not val.is_integer():
+                        errores.append(ErrorG(nro, cruda, f"código G inválido: {orig}"))
+                        mal = True
                         continue
-
-                    codigo_g = f"G{int(valor)}"
-                    if codigo_g not in COMANDOS_PERMITIDOS:
-                        errores.append(
-                            ErrorG(
-                                numero_linea,
-                                linea_cruda,
-                                f"{codigo_g} bloqueado para plato",
-                            )
-                        )
-                        linea_invalida = True
+                    cod = f"G{int(val)}"
+                    if cod not in COMANDOS_PERMITIDOS:
+                        errores.append(ErrorG(nro, cruda, f"{cod} bloqueado para plato"))
+                        mal = True
                         continue
+                    codigos_g.append(cod)
+                elif letra == "A":
+                    errores.append(ErrorG(nro, cruda, "eje A no existe en este equipo, solo X/Y"))
+                    mal = True
+                elif letra in ("X", "Y"):
+                    pass
+                elif letra in ("Z",):
+                    errores.append(ErrorG(nro, cruda, f"eje {letra} no permitido en plato, solo X/Y"))
+                    mal = True
+                elif letra not in ("F", "P"):
+                    errores.append(ErrorG(nro, cruda, f"comando no permitido para plato: {orig}"))
+                    mal = True
 
-                    codigos_g.append(codigo_g)
-
-                elif letra in {"X", "Y", "Z"}:
-                    errores.append(
-                        ErrorG(
-                            numero_linea,
-                            linea_cruda,
-                            f"eje {letra} no permitido en plato, solo A",
-                        )
-                    )
-                    linea_invalida = True
-
-                elif letra not in {"A", "F", "P"}:
-                    errores.append(
-                        ErrorG(
-                            numero_linea,
-                            linea_cruda,
-                            f"comando no permitido para plato: {palabra_original}",
-                        )
-                    )
-                    linea_invalida = True
-
-            codigos_movimiento = [
-                codigo for codigo in codigos_g if codigo in {"G0", "G1"}
-            ]
-
-            if len(codigos_movimiento) > 1:
-                errores.append(
-                    ErrorG(
-                        numero_linea,
-                        linea_cruda,
-                        "no se permiten varios modos de movimiento en la misma línea",
-                    )
-                )
-                linea_invalida = True
-
-            if any(letra == "A" for letra, _, _ in palabras) and not codigos_movimiento:
-                errores.append(
-                    ErrorG(
-                        numero_linea,
-                        linea_cruda,
-                        "el eje A solo se permite en bloques G0 o G1",
-                    )
-                )
-                linea_invalida = True
-
-            if any(letra == "P" for letra, _, _ in palabras) and "G4" not in codigos_g:
-                errores.append(
-                    ErrorG(
-                        numero_linea,
-                        linea_cruda,
-                        "el parámetro P solo se permite con G4",
-                    )
-                )
-                linea_invalida = True
-
-            valores_f = [valor for letra, valor, _ in palabras if letra == "F"]
-            if len(valores_f) > 1:
-                errores.append(
-                    ErrorG(numero_linea, linea_cruda, "hay más de un valor F en la línea")
-                )
-                linea_invalida = True
-
-            if linea_invalida:
+            movs = [c for c in codigos_g if c in ("G0", "G1")]
+            if len(movs) > 1:
+                errores.append(ErrorG(nro, cruda, "no se permiten varios modos de movimiento en la misma línea"))
+                mal = True
+            if any(l == "X" or l == "Y" for l, _, _ in palabras) and not movs:
+                # X/Y sueltos sin G0/G1 en esa línea
+                # Se permite si la línea es solo F o modal, si no es error.
+                if not codigos_g:
+                    errores.append(ErrorG(nro, cruda, "eje X/Y solo se permite en bloques G0 o G1"))
+                    mal = True
+            if any(l == "P" for l, _, _ in palabras) and "G4" not in codigos_g:
+                errores.append(ErrorG(nro, cruda, "el parámetro P solo se permite con G4"))
+                mal = True
+            if sum(1 for l, _, _ in palabras if l == "F") > 1:
+                errores.append(ErrorG(nro, cruda, "hay más de un valor F en la línea"))
+                mal = True
+            if mal:
                 continue
 
-            # Los códigos modales de esta línea quedan activos desde aquí.
             if "G21" in codigos_g:
-                g21_activo = True
+                g21 = True
             if "G90" in codigos_g:
-                g90_activo = True
-            if valores_f:
-                velocidad_f = valores_f[0]
-                if velocidad_f <= 0:
-                    errores.append(
-                        ErrorG(
-                            numero_linea,
-                            linea_cruda,
-                            "la velocidad F debe ser mayor que cero",
-                        )
-                    )
+                g90 = True
+                g91 = False
+            if "G91" in codigos_g:
+                g91 = True
+                g90 = False
+            fs = [v for l, v, _ in palabras if l == "F"]
+            if fs:
+                feed = fs[0]
+                if feed <= 0:
+                    errores.append(ErrorG(nro, cruda, "la velocidad F debe ser mayor que cero"))
 
-            if not codigos_movimiento:
+            if not movs:
                 continue
-
-            codigo_movimiento = codigos_movimiento[0]
-
-            if not g21_activo:
-                errores.append(
-                    ErrorG(
-                        numero_linea,
-                        linea_cruda,
-                        "el movimiento requiere G21 activo",
-                    )
-                )
-
-            if not g90_activo:
-                errores.append(
-                    ErrorG(
-                        numero_linea,
-                        linea_cruda,
-                        "el movimiento requiere G90 activo",
-                    )
-                )
-
-            if codigo_movimiento == "G1":
-                if velocidad_f is None:
-                    errores.append(
-                        ErrorG(
-                            numero_linea,
-                            linea_cruda,
-                            "G1 requiere una velocidad F definida",
-                        )
-                    )
-                elif velocidad_f <= 0:
-                    errores.append(
-                        ErrorG(
-                            numero_linea,
-                            linea_cruda,
-                            "G1 requiere una velocidad F mayor que cero",
-                        )
-                    )
-
+            if not g21:
+                errores.append(ErrorG(nro, cruda, "el movimiento requiere G21 activo"))
+            if not (g90 or g91):
+                errores.append(ErrorG(nro, cruda, "el movimiento requiere G90 o G91 activo"))
+            if movs[0] == "G1":
+                if feed is None:
+                    errores.append(ErrorG(nro, cruda, "G1 requiere una velocidad F definida"))
+                elif feed <= 0:
+                    errores.append(ErrorG(nro, cruda, "G1 requiere una velocidad F mayor que cero"))
         return errores
 
     def movimientos(self) -> list[str]:
-        """Devuelve solo las líneas G0/G1 limpias, en orden."""
         movs = []
         for cruda in self.lineas:
             limpia = self._sin_comentario(cruda).upper()

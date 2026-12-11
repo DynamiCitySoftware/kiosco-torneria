@@ -56,7 +56,6 @@ class VentanaPlato(QMainWindow):
         contenedor = QWidget()
         layout = QVBoxLayout()
 
-        # 1) Firmware + puertos + baudios: queda arriba como está.
         fila_conexion = QHBoxLayout()
         self._combo_firmware = QComboBox()
         self._combo_firmware.addItems(["GRBL"])
@@ -83,7 +82,6 @@ class VentanaPlato(QMainWindow):
         linea1.setFrameShape(QFrame.Shape.HLine)
         layout.addWidget(linea1)
 
-        # Zona media: 2) Programas a la izquierda, 4) Control manual a la derecha.
         medio = QHBoxLayout()
 
         panel_programas = QWidget()
@@ -98,10 +96,8 @@ class VentanaPlato(QMainWindow):
         self._etiqueta_detalle = QLabel("Detalle: -")
         self._etiqueta_detalle.setWordWrap(True)
         self._boton_cargar = QPushButton("CARGAR")
-
         self._boton_ejecutar = QPushButton("EJECUTAR")
         self._boton_ejecutar.setEnabled(False)
-
         self._boton_actualizar = QPushButton("ACTUALIZAR LISTA")
         lay_prog.addWidget(self._etiqueta_estado)
         lay_prog.addWidget(self._lista)
@@ -139,7 +135,7 @@ class VentanaPlato(QMainWindow):
         lay_jog.addWidget(self._btn_x_mas)
         lay_jog.addWidget(self._btn_y_menos)
         lay_jog.addWidget(self._btn_y_mas)
-        self._etiqueta_pos = QLabel("Pos X: 0.0 / 200 | Pos Y: 0.0 / 1")
+        self._etiqueta_pos = QLabel(f"Pos X: 0.0 / {LIMITE_X_MAX:g} | Pos Y: 0.0 / {LIMITE_Y_MAX:g}")
         self._etiqueta_pos.setWordWrap(True)
         lay_jog.addWidget(self._etiqueta_pos)
         lay_jog.addStretch(1)
@@ -153,7 +149,6 @@ class VentanaPlato(QMainWindow):
         linea2.setFrameShape(QFrame.Shape.HLine)
         layout.addWidget(linea2)
 
-        # 3) Consola: ocupa solo la mitad horizontal izquierda.
         fila_consola_titulo = QLabel("3) Consola")
         layout.addWidget(fila_consola_titulo)
         fila_consola = QHBoxLayout()
@@ -251,93 +246,51 @@ class VentanaPlato(QMainWindow):
             self._boton_ejecutar.setEnabled(False)
             self._etiqueta_estado.setText("Elegí un programa primero")
             return
-
         if not entrada.valido or entrada.programa is None:
             self.programa_cargado = None
             self._boton_ejecutar.setEnabled(False)
             self._etiqueta_estado.setText(f"No cargado: {entrada.nombre} tiene errores")
             print(f"[ui_plato] bloqueo carga {entrada.nombre}", flush=True)
             return
-
-        # Validación adicional al cargar, antes de habilitar EJECUTAR.
         errores = entrada.programa.validar_para_plato()
         if errores:
             self.programa_cargado = None
             self._boton_ejecutar.setEnabled(False)
-            self._etiqueta_estado.setText(
-                f"No cargado: {entrada.nombre} ya no pasa la validación"
-            )
-            print(
-                f"[ui_plato] bloqueo carga {entrada.nombre} "
-                f"errores={[(e.linea_nro, e.motivo) for e in errores]}",
-                flush=True,
-            )
+            self._etiqueta_estado.setText(f"No cargado: {entrada.nombre} ya no pasa la validación")
+            print(f"[ui_plato] bloqueo carga {entrada.nombre} errores={[(e.linea_nro, e.motivo) for e in errores]}", flush=True)
             return
-
         self.programa_cargado = entrada
         self._boton_ejecutar.setEnabled(True)
         self._etiqueta_estado.setText(f"Cargado: {entrada.nombre}")
-        print(
-            f"[ui_plato] cargado {entrada.nombre} "
-            f"lineas={entrada.cantidad_lineas}; ejecutar habilitado",
-            flush=True,
-        )
+        print(f"[ui_plato] cargado {entrada.nombre} lineas={entrada.cantidad_lineas}; ejecutar habilitado", flush=True)
 
     def _al_ejecutar(self) -> None:
         entrada = self.programa_cargado
-
         if entrada is None or entrada.programa is None:
             self._boton_ejecutar.setEnabled(False)
             self._etiqueta_estado.setText("No hay un programa cargado y válido")
             print("[ui_plato] ejecucion bloqueada: sin programa cargado", flush=True)
             return
-
-        # No confiar solo en el estado visual del botón ni en la validación anterior.
         errores = entrada.programa.validar_para_plato()
         if not entrada.valido or errores:
             self._boton_ejecutar.setEnabled(False)
             self.programa_cargado = None
             self._etiqueta_estado.setText("Ejecución bloqueada: el programa no es válido")
-            print(
-                f"[ui_plato] ejecucion bloqueada {entrada.nombre} "
-                f"errores={[(e.linea_nro, e.motivo) for e in errores]}",
-                flush=True,
-            )
+            print(f"[ui_plato] ejecucion bloqueada {entrada.nombre} errores={[(e.linea_nro, e.motivo) for e in errores]}", flush=True)
             return
-
         if self._serie is None:
             self._etiqueta_estado.setText("Ejecución bloqueada: controlador desconectado")
             print("[ui_plato] ejecucion bloqueada: sin conexion serie", flush=True)
             return
-
         self._boton_ejecutar.setEnabled(False)
-        print(f"[ui_plato] comienza ejecucion {entrada.nombre}", flush=True)
-
+        print(f"[ui_plato] comienza ejecucion estacion=plato programa={entrada.nombre} puerto={self.puerto_conectado}", flush=True)
         resultado = ejecutar_programa(entrada.programa, self._enviar_y_leer)
-
         if resultado.ok:
-            self._etiqueta_estado.setText(
-                f"{entrada.nombre}: {resultado.mensaje}"
-            )
-            print(
-                f"[ui_plato] ejecucion finalizada nombre={entrada.nombre} "
-                f"lineas={resultado.lineas_enviadas}",
-                flush=True,
-            )
+            self._etiqueta_estado.setText(f"{entrada.nombre}: {resultado.mensaje}")
+            print(f"[ui_plato] ejecucion finalizada nombre={entrada.nombre} lineas={resultado.lineas_enviadas} estacion=plato puerto={self.puerto_conectado}", flush=True)
         else:
-            self._etiqueta_estado.setText(
-                f"{entrada.nombre}: {resultado.mensaje}"
-            )
-            print(
-                f"[ui_plato] ejecucion detenida nombre={entrada.nombre} "
-                f"linea={resultado.linea_fallida} "
-                f"confirmadas={resultado.lineas_enviadas} "
-                f"motivo={resultado.mensaje}",
-                flush=True,
-            )
-
-        # El programa queda cargado; para volver a ejecutar, el operario
-        # debe presionar CARGAR y luego EJECUTAR.
+            self._etiqueta_estado.setText(f"{entrada.nombre}: {resultado.mensaje}")
+            print(f"[ui_plato] ejecucion detenida nombre={entrada.nombre} linea={resultado.linea_fallida} confirmadas={resultado.lineas_enviadas} motivo={resultado.mensaje}", flush=True)
         self._boton_ejecutar.setEnabled(False)
 
     def _al_conectar(self) -> None:
@@ -402,7 +355,6 @@ class VentanaPlato(QMainWindow):
         self._enviar_y_leer(texto)
 
     def mover_jog(self, eje: str, distancia: float, feed: float) -> bool:
-        """Mueve un paso jog en X/Y con límite. Devuelve True si GRBL respondió ok."""
         eje = eje.upper()
         if eje not in ("X", "Y"):
             print(f"[ui_plato] mover_jog eje inválido {eje!r}", flush=True)
@@ -430,7 +382,7 @@ class VentanaPlato(QMainWindow):
                 self._pos_x = nueva_x
             else:
                 self._pos_y = nueva_y
-            self._etiqueta_pos.setText(f"Pos X: {self._pos_x:.1f} / 200 | Pos Y: {self._pos_y:.1f} / 1")
+            self._etiqueta_pos.setText(f"Pos X: {self._pos_x:.1f} / {LIMITE_X_MAX:g} | Pos Y: {self._pos_y:.1f} / {LIMITE_Y_MAX:g}")
         return ok
 
     def _enviar_y_leer(self, texto: str) -> bool:

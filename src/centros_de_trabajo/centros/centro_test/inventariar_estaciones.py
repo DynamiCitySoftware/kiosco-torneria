@@ -1,4 +1,3 @@
-# Ruta: src/centros_de_trabajo/estaciones/inventario.py en PC LAB - archivo nuevo completo
 from dataclasses import dataclass
 from pathlib import Path
 import time

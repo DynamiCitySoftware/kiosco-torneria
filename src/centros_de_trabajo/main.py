@@ -1,4 +1,4 @@
-# Ruta: src/centros_de_trabajo/__main__.py en PC LAB - reemplazar TODO el archivo
+# Ruta: src/centros_de_trabajo/main.py
 import sys
 from PyQt6.QtWidgets import QApplication
 

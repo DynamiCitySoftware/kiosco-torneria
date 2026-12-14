@@ -1,5 +1,7 @@
 # Ruta: src/centros_de_trabajo/main.py en PC LAB - reemplazar TODO el archivo
+import os
 import sys
+from pathlib import Path
 from PyQt6.QtWidgets import QApplication
 
 from centros_de_trabajo.backends.base import Backend
@@ -8,6 +10,7 @@ from centros_de_trabajo.backends.odoo import OdooBackend
 from centros_de_trabajo.config import Config
 from centros_de_trabajo.core.manufactura import WS_MANUAL_NOMBRE
 from centros_de_trabajo.core.ordenes import OrdenDeTrabajo
+from centros_de_trabajo.diario.diario import DiarioKiosco
 from centros_de_trabajo.ui.pantalla_mo import VentanaMO
 
 
@@ -44,11 +47,19 @@ def construir_backend_desde_config(config: Config) -> Backend:
     return _fake_con_mo1()
 
 
+def construir_diario() -> DiarioKiosco:
+    # VALOR GENERICO de ruta: variable de entorno DIARIO_PATH si existe, si no ruta fija.
+    # Ej real: /var/lib/kiosco/diario.json. Ej test: /tmp/kiosco_diario.json.
+    ruta_txt = os.environ.get("DIARIO_PATH", "/var/lib/kiosco/diario.json")
+    return DiarioKiosco(Path(ruta_txt))
+
+
 def main() -> None:
     config = Config.desde_entorno()
     backend_a_usar = construir_backend_desde_config(config)
+    diario = construir_diario()
     app = QApplication(sys.argv)
-    ventana = VentanaMO(backend_a_usar)
+    ventana = VentanaMO(backend_a_usar, diario=diario)
     if not config.kiosco:
         ventana.showNormal()
     else:

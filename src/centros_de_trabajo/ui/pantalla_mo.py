@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QListWidget, QLabel, QMainWindow, QPushButton, QVBox
 from centros_de_trabajo.backends.base import Backend
 from centros_de_trabajo.core.manufactura import OrdenDeManufactura, es_automatizada
 from centros_de_trabajo.core.ordenes import Orden, OrdenDeTrabajo
+from centros_de_trabajo.diario.diario import DiarioKiosco
 
 
 def clasificar_wos(wos: list[OrdenDeTrabajo]) -> list[tuple[OrdenDeTrabajo, str]]:
@@ -18,11 +19,12 @@ def clasificar_wos(wos: list[OrdenDeTrabajo]) -> list[tuple[OrdenDeTrabajo, str]
 class VentanaMO(QMainWindow):
     """Lista MOs y luego WO1/WO2 de la MO elegida. Abre WS según tipo."""
 
-    def __init__(self, backend_a_usar: Backend, carpeta_programas: Path | None = None) -> None:
+    def __init__(self, backend_a_usar: Backend, carpeta_programas: Path | None = None, diario: DiarioKiosco | None = None) -> None:
         super().__init__()
         self._backend = backend_a_usar
         # carpeta_programas es VALOR GENERICO, ej Path("src/centros_de_trabajo/estaciones/plato/programas")
         self._carpeta = carpeta_programas
+        self._diario = diario
         self._mos: list[OrdenDeManufactura] = []
         self._wos: list[OrdenDeTrabajo] = []
         self.mo_elegida: OrdenDeManufactura | None = None
@@ -102,7 +104,6 @@ class VentanaMO(QMainWindow):
             self._etiqueta_detalle.setText(f"WO {wo.id_odoo} es manual, usá MARCAR MANUAL TERMINADA")
             print(f"[pantalla_mo] abrir bloqueado WO manual {wo.id_odoo}", flush=True)
             return
-        # Solo Plato tiene UI hoy. Otras WS automatizadas futuras van acá.
         if wo.workcenter_nombre != "Plato":
             self._etiqueta_detalle.setText(f"WO {wo.id_odoo} en {wo.workcenter_nombre} sin UI todavía")
             print(f"[pantalla_mo] abrir sin UI para {wo.workcenter_nombre}", flush=True)
@@ -116,7 +117,7 @@ class VentanaMO(QMainWindow):
             wo_id=wo.id_odoo,
             mo_id=mo_id,
             backend_a_usar=self._backend,
-            diario=None,
+            diario=self._diario,
         )
         self._ventana_hija.showNormal()
 

@@ -1,4 +1,4 @@
-# Ruta: src/centros_de_trabajo/backends/odoo.py en PC LAB - reemplazar TODO el archivo
+# Ruta: src/centros_de_trabajo/backends/odoo.py en PC LAB
 import traceback
 import xmlrpc.client
 from pathlib import Path
@@ -6,6 +6,7 @@ from xml.parsers.expat import ExpatError
 import json
 
 from centros_de_trabajo.backends.base import Resultado
+from centros_de_trabajo.core.manufactura import OrdenDeManufactura, agrupar_wos_en_mo
 from centros_de_trabajo.core.ordenes import Orden, OrdenDeTrabajo
 
 MSG_RETORNO_NONE = "cannot marshal None"
@@ -19,7 +20,10 @@ CAMPOS_WO = ["name", "state", "is_user_working", "working_state", "working_user_
              "workcenter_id", "duration"]
 TAMANO_PAGINA_LISTADO = 200
 CAMPOS_LISTADO_WO = ["id", "name", "state", "is_user_working", "working_state",
-                     "working_user_ids", "workcenter_id", "duration"]
+                     "working_user_ids", "workcenter_id", "duration", "production_id"]
+CAMPOS_LISTADO_MO = ["id", "name", "state"]
+DOMINIO_WO_ACTIVAS = [("state", "in", ["ready", "progress", "done"])]
+DOMINIO_MO_ACTIVAS = [("state", "in", ["confirmed", "progress", "to_close", "done"])]
 
 
 class ErrorDeLogin(Exception):
@@ -148,11 +152,10 @@ class OdooBackend:
         print("[odoo] listar_ordenes inicio", flush=True)
         self._autenticar()
         uid = self._uid
-        dominio = [("state", "in", ["ready", "progress", "done"])]
         registros_por_id = {}
         offset = 0
         while True:
-            pagina = self._ejecutar("mrp.workorder", "search_read", [dominio],
+            pagina = self._ejecutar("mrp.workorder", "search_read", [DOMINIO_WO_ACTIVAS],
                 {"fields": CAMPOS_LISTADO_WO, "limit": TAMANO_PAGINA_LISTADO, "offset": offset, "order": "id asc"})
             print(f"[odoo] pagina offset={offset} n={len(pagina)}", flush=True)
             if not pagina:
@@ -164,7 +167,39 @@ class OdooBackend:
             offset += len(pagina)
         print(f"[odoo] listar_ordenes total={len(registros_por_id)}", flush=True)
         return [OrdenDeTrabajo.desde_odoo(r, uid) for r in registros_por_id.values()]
-    
+
+    def listar_wos_de_mo(self, mo_id: int) -> list[OrdenDeTrabajo]:
+        print(f"[odoo] listar_wos_de_mo mo={mo_id}", flush=True)
+        self._autenticar()
+        uid = self._uid
+        dominio = [("production_id", "=", mo_id)] + DOMINIO_WO_ACTIVAS
+        registros = self._ejecutar("mrp.workorder", "search_read", [dominio],
+            {"fields": CAMPOS_LISTADO_WO, "order": "id asc"})
+        print(f"[odoo] listar_wos_de_mo mo={mo_id} n={len(registros)}", flush=True)
+        return [OrdenDeTrabajo.desde_odoo(r, uid) for r in registros]
+
+    def listar_mos(self) -> list[OrdenDeManufactura]:
+        print("[odoo] listar_mos inicio", flush=True)
+        self._autenticar()
+        registros_mo = self._ejecutar("mrp.production", "search_read", [DOMINIO_MO_ACTIVAS],
+            {"fields": CAMPOS_LISTADO_MO, "order": "id asc", "limit": TAMANO_PAGINA_LISTADO})
+        print(f"[odoo] listar_mos total={len(registros_mo)}", flush=True)
+        todas = self.listar_ordenes()
+        mapa: dict[int, int] = {}
+        for wo in todas:
+            # production_id viene como False o [id, nombre] en Odoo, se reconstruye por id.
+            # Se usa listar_wos_de_mo para el filtrado exacto por MO.
+            pass
+        # Reconstruir mapa production_id -> mo usando search_read crudo con production_id.
+        # Para no duplicar lecturas, se usa listar_wos_de_mo por cada MO.
+        mos: list[OrdenDeManufactura] = []
+        for reg in registros_mo:
+            mo_id = reg["id"]
+            wos = self.listar_wos_de_mo(mo_id)
+            mapa_local = {wo.id_odoo: mo_id for wo in wos}
+            mos.append(agrupar_wos_en_mo(mo_id, reg["name"], reg["state"], wos, mapa_local))
+        _ = mapa
+        return mos
 
     def publicar_curva_en_chatter(self, id_orden: int, curva) -> Resultado:
         cuerpo = f"Curva horno: {json.dumps({'rampa': [curva.rampa.temperatura_objetivo, curva.rampa.potencia], 'meseta_temp': curva.meseta_temperatura, 'meseta_min': curva.meseta_tiempo_minutos, 'enf': [curva.enfriamiento.temperatura_objetivo, curva.enfriamiento.potencia]}, ensure_ascii=False)}"

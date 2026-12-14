@@ -48,8 +48,8 @@ def construir_backend_desde_config(config: Config) -> Backend:
 
 
 def construir_diario() -> DiarioKiosco:
-    # VALOR GENERICO de ruta: variable de entorno DIARIO_PATH si existe, si no ruta fija.
-    # Ej real: /var/lib/kiosco/diario.json. Ej test: /tmp/kiosco_diario.json.
+    # VALOR GENERICO de ruta: DIARIO_PATH si existe, si no ruta fija.
+    # Ej real: /var/lib/kiosco/diario.json
     ruta_txt = os.environ.get("DIARIO_PATH", "/var/lib/kiosco/diario.json")
     return DiarioKiosco(Path(ruta_txt))
 

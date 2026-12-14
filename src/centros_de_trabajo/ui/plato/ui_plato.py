@@ -75,7 +75,7 @@ class VentanaPlato(QMainWindow):
 
         contenedor = QWidget()
         layout = QVBoxLayout()
-        self._etiqueta_wo = QLabel(f"WO asociada: {wo_id if wo_id is not None else 'sin asociar (modo libre)'}")
+        self._etiqueta_wo = QLabel(f"WO asociada: {wo_id} de MO {mo_id}" if wo_id is not None and mo_id is not None else f"WO asociada: {wo_id}" if wo_id is not None else "sin asociar (modo libre)")
         layout.addWidget(self._etiqueta_wo)
 
         fila_conexion = QHBoxLayout()

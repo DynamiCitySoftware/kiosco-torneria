@@ -109,8 +109,15 @@ class VentanaMO(QMainWindow):
             return
         from centros_de_trabajo.ui.plato.ui_plato import VentanaPlato
         carpeta = self._carpeta if self._carpeta is not None else Path("src/centros_de_trabajo/estaciones/plato/programas")
-        print(f"[pantalla_mo] abriendo plato para WO {wo.id_odoo} carpeta={carpeta}", flush=True)
-        self._ventana_hija = VentanaPlato(carpeta)
+        mo_id = self.mo_elegida.id_odoo if self.mo_elegida is not None else None
+        print(f"[pantalla_mo] abriendo plato para WO {wo.id_odoo} mo={mo_id} carpeta={carpeta}", flush=True)
+        self._ventana_hija = VentanaPlato(
+            carpeta,
+            wo_id=wo.id_odoo,
+            mo_id=mo_id,
+            backend_a_usar=self._backend,
+            diario=None,
+        )
         self._ventana_hija.showNormal()
 
     def _al_terminar_manual(self) -> None:

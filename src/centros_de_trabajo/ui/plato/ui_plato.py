@@ -20,6 +20,9 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from centros_de_trabajo.backends.base import Backend
+from centros_de_trabajo.core.ordenes import Orden
+from centros_de_trabajo.diario.diario import DiarioKiosco, ProgresoWO
 from centros_de_trabajo.estaciones.plato.ejecutor_plato import ejecutar_programa
 from centros_de_trabajo.estaciones.inventario_puertos import listar_puertos
 from centros_de_trabajo.estaciones.plato.catalogo_programas import (
@@ -35,13 +38,25 @@ LIMITE_Y_MAX = 3.0
 
 
 class VentanaPlato(QMainWindow):
-    """Lista programas, conecta serie, consola $$ y jog X/Y por pasos."""
+    """UI de WS plato asociada a una WO. Lista, conecta, ejecuta solo si válido."""
 
-    def __init__(self, carpeta_programas: Path, kiosco: bool = False) -> None:
+    def __init__(
+        self,
+        carpeta_programas: Path,
+        wo_id: int | None = None,
+        mo_id: int | None = None,
+        backend_a_usar: Backend | None = None,
+        diario: DiarioKiosco | None = None,
+        kiosco: bool = False,
+    ) -> None:
         super().__init__()
-        # carpeta_programas es VALOR GENERICO, en desarrollo ej:
-        # Path("src/centros_de_trabajo/estaciones/plato/programas")
+        # carpeta_programas es VALOR GENERICO, ej Path("src/centros_de_trabajo/estaciones/plato/programas")
+        # wo_id es VALOR GENERICO, ej 11 para WO1 de MO1. Si es None, la ventana trabaja sin Odoo.
         self._carpeta = carpeta_programas
+        self._wo_id = wo_id
+        self._mo_id = mo_id
+        self._backend = backend_a_usar
+        self._diario = diario
         self._entradas: list[EntradaCatalogo] = []
         self.programa_cargado: EntradaCatalogo | None = None
         self.puerto_conectado: str | None = None
@@ -49,12 +64,19 @@ class VentanaPlato(QMainWindow):
         self._pos_x = 0.0
         self._pos_y = 0.0
 
-        self.setWindowTitle("Plato - Programas G")
+        titulo = "Plato - Programas G"
+        if wo_id is not None:
+            titulo += f" | WO {wo_id}"
+            if mo_id is not None:
+                titulo += f" de MO {mo_id}"
+        self.setWindowTitle(titulo)
         if kiosco:
             self.showFullScreen()
 
         contenedor = QWidget()
         layout = QVBoxLayout()
+        self._etiqueta_wo = QLabel(f"WO asociada: {wo_id if wo_id is not None else 'sin asociar (modo libre)'}")
+        layout.addWidget(self._etiqueta_wo)
 
         fila_conexion = QHBoxLayout()
         self._combo_firmware = QComboBox()
@@ -83,7 +105,6 @@ class VentanaPlato(QMainWindow):
         layout.addWidget(linea1)
 
         medio = QHBoxLayout()
-
         panel_programas = QWidget()
         panel_programas.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         lay_prog = QVBoxLayout()
@@ -149,8 +170,7 @@ class VentanaPlato(QMainWindow):
         linea2.setFrameShape(QFrame.Shape.HLine)
         layout.addWidget(linea2)
 
-        fila_consola_titulo = QLabel("3) Consola")
-        layout.addWidget(fila_consola_titulo)
+        layout.addWidget(QLabel("3) Consola"))
         fila_consola = QHBoxLayout()
         panel_consola = QWidget()
         panel_consola.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -168,10 +188,10 @@ class VentanaPlato(QMainWindow):
         lay_cons.addWidget(self._consola_vista)
         lay_cons.addLayout(fila_envio)
         panel_consola.setLayout(lay_cons)
-        relleno_consola = QWidget()
-        relleno_consola.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        relleno = QWidget()
+        relleno.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         fila_consola.addWidget(panel_consola, stretch=1)
-        fila_consola.addWidget(relleno_consola, stretch=1)
+        fila_consola.addWidget(relleno, stretch=1)
         layout.addLayout(fila_consola)
 
         contenedor.setLayout(layout)
@@ -192,6 +212,7 @@ class VentanaPlato(QMainWindow):
 
         self.recargar_puertos()
         self.recargar()
+        self._restaurar_diario()
 
     def recargar(self) -> None:
         print(f"[ui_plato] listando {self._carpeta}", flush=True)
@@ -261,8 +282,8 @@ class VentanaPlato(QMainWindow):
             return
         self.programa_cargado = entrada
         self._boton_ejecutar.setEnabled(True)
-        self._etiqueta_estado.setText(f"Cargado: {entrada.nombre}")
-        print(f"[ui_plato] cargado {entrada.nombre} lineas={entrada.cantidad_lineas}; ejecutar habilitado", flush=True)
+        self._etiqueta_estado.setText(f"Cargado: {entrada.nombre} (WO {self._wo_id})" if self._wo_id is not None else f"Cargado: {entrada.nombre}")
+        print(f"[ui_plato] cargado {entrada.nombre} lineas={entrada.cantidad_lineas} wo={self._wo_id}; ejecutar habilitado", flush=True)
 
     def _al_ejecutar(self) -> None:
         entrada = self.programa_cargado
@@ -282,16 +303,41 @@ class VentanaPlato(QMainWindow):
             self._etiqueta_estado.setText("Ejecución bloqueada: controlador desconectado")
             print("[ui_plato] ejecucion bloqueada: sin conexion serie", flush=True)
             return
+        # Escritura inmediata a Odoo al iniciar, si hay WO asociada.
+        if self._backend is not None and self._wo_id is not None:
+            res = self._backend.enviar(Orden.INICIAR, self._wo_id)
+            print(f"[ui_plato] odoo iniciar wo={self._wo_id} ok={res.ok} msg={res.mensaje}", flush=True)
         self._boton_ejecutar.setEnabled(False)
-        print(f"[ui_plato] comienza ejecucion estacion=plato programa={entrada.nombre} puerto={self.puerto_conectado}", flush=True)
+        print(f"[ui_plato] comienza ejecucion estacion=plato wo={self._wo_id} programa={entrada.nombre} puerto={self.puerto_conectado}", flush=True)
         resultado = ejecutar_programa(entrada.programa, self._enviar_y_leer)
+        if self._diario is not None and self._wo_id is not None:
+            self._diario.guardar(ProgresoWO(
+                mo_id=self._mo_id or 0,
+                wo_id=self._wo_id,
+                programa_nombre=entrada.nombre,
+                lineas_confirmadas=resultado.lineas_enviadas,
+                puerto=self.puerto_conectado,
+                link_plano=None,
+            ))
         if resultado.ok:
             self._etiqueta_estado.setText(f"{entrada.nombre}: {resultado.mensaje}")
-            print(f"[ui_plato] ejecucion finalizada nombre={entrada.nombre} lineas={resultado.lineas_enviadas} estacion=plato puerto={self.puerto_conectado}", flush=True)
+            print(f"[ui_plato] ejecucion finalizada nombre={entrada.nombre} wo={self._wo_id} lineas={resultado.lineas_enviadas} estacion=plato", flush=True)
+            if self._backend is not None and self._wo_id is not None:
+                res = self._backend.enviar(Orden.TERMINAR, self._wo_id)
+                print(f"[ui_plato] odoo terminar wo={self._wo_id} ok={res.ok} msg={res.mensaje}", flush=True)
+                if self._diario is not None:
+                    self._diario.limpiar(self._wo_id)
         else:
             self._etiqueta_estado.setText(f"{entrada.nombre}: {resultado.mensaje}")
-            print(f"[ui_plato] ejecucion detenida nombre={entrada.nombre} linea={resultado.linea_fallida} confirmadas={resultado.lineas_enviadas} motivo={resultado.mensaje}", flush=True)
+            print(f"[ui_plato] ejecucion detenida nombre={entrada.nombre} wo={self._wo_id} linea={resultado.linea_fallida} confirmadas={resultado.lineas_enviadas}", flush=True)
         self._boton_ejecutar.setEnabled(False)
+
+    def _restaurar_diario(self) -> None:
+        if self._diario is None or self._wo_id is None:
+            return
+        previo = self._diario.cargar(self._wo_id)
+        if previo is not None:
+            self._etiqueta_estado.setText(f"Retomado: {previo.programa_nombre} con {previo.lineas_confirmadas} confirmadas")
 
     def _al_conectar(self) -> None:
         ruta = self._combo_puerto.currentData()

@@ -1,4 +1,3 @@
-# Ruta: src/centros_de_trabajo/diario/__init__.py en PC LAB - archivo nuevo completo
-from centros_de_trabajo.diario.diario import DiarioKiosco
+from centros_de_trabajo.diario.diario import DiarioKiosco, ProgresoWO
 
-__all__ = ["DiarioKiosco"]
+__all__ = ["DiarioKiosco", "ProgresoWO"]

@@ -47,4 +47,6 @@ class DiarioKiosco:
         datos = self._leer_todo()
         datos.pop(str(wo_id), None)
         self._escribir_todo(datos)
+        print(f"[diario] ruta={self._ruta}", flush=True)
+        print(f"[diario] contenido={self._ruta.read_text(encoding='utf-8')}", flush=True)
         print(f"[diario] limpiado wo={wo_id}", flush=True)

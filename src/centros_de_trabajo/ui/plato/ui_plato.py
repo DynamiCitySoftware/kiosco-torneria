@@ -1,4 +1,4 @@
-# Ruta: src/centros_de_trabajo/ui/plato/ui_plato.py en PC LAB - reemplazar TODO el archivo
+# Ruta: src/centros_de_trabajo/ui/plato/ui_plato.py en PC LAB
 from __future__ import annotations
 
 from pathlib import Path
@@ -307,6 +307,16 @@ class VentanaPlato(QMainWindow):
         if self._backend is not None and self._wo_id is not None:
             res = self._backend.enviar(Orden.INICIAR, self._wo_id)
             print(f"[ui_plato] odoo iniciar wo={self._wo_id} ok={res.ok} msg={res.mensaje}", flush=True)
+        # Marca inicio en diario para que se vea durante la ejecución.
+        if self._diario is not None and self._wo_id is not None:
+            self._diario.guardar(ProgresoWO(
+                mo_id=self._mo_id or 0,
+                wo_id=self._wo_id,
+                programa_nombre=entrada.nombre,
+                lineas_confirmadas=0,
+                puerto=self.puerto_conectado,
+                link_plano=None,
+            ))
         self._boton_ejecutar.setEnabled(False)
         print(f"[ui_plato] comienza ejecucion estacion=plato wo={self._wo_id} programa={entrada.nombre} puerto={self.puerto_conectado}", flush=True)
         resultado = ejecutar_programa(entrada.programa, self._enviar_y_leer)
@@ -339,7 +349,24 @@ class VentanaPlato(QMainWindow):
         if previo is not None:
             self._etiqueta_estado.setText(f"Retomado: {previo.programa_nombre} con {previo.lineas_confirmadas} confirmadas")
 
+    def _desconectar(self, motivo: str) -> None:
+        try:
+            if self._serie is not None:
+                self._serie.close()
+        except Exception:
+            pass
+        self._serie = None
+        self.puerto_conectado = None
+        self._boton_conectar.setText("CONECTAR")
+        self._etiqueta_controlador.setText("Controller state: DESCONECTADO")
+        print(f"[ui_plato] desconectado motivo={motivo}", flush=True)
+
     def _al_conectar(self) -> None:
+        # Toggle: si ya hay serie abierta, desconecta sin pedir puerto.
+        if self._serie is not None:
+            self._desconectar("toggle desde UI")
+            self._consola_vista.appendPlainText("! desconectado por operario")
+            return
         ruta = self._combo_puerto.currentData()
         baud_txt = self._combo_baud.currentText()
         if not ruta:
@@ -350,12 +377,6 @@ class VentanaPlato(QMainWindow):
         except ValueError:
             self._etiqueta_controlador.setText("Controller state: BAUD INVALIDO")
             return
-        try:
-            if self._serie is not None:
-                self._serie.close()
-        except Exception:
-            pass
-        self._serie = None
         try:
             import serial
         except ImportError:
@@ -376,15 +397,18 @@ class VentanaPlato(QMainWindow):
             if welcome:
                 self._serie = s
                 self.puerto_conectado = str(ruta)
+                self._boton_conectar.setText("DESCONECTAR")
                 self._etiqueta_controlador.setText(f"Controller state: IDLE | {welcome}")
                 self._consola_vista.appendPlainText(f"< {welcome}")
                 print(f"[ui_plato] conectado {ruta} baud={baud} welcome={welcome!r}", flush=True)
             else:
                 s.close()
                 self.puerto_conectado = None
+                self._boton_conectar.setText("CONECTAR")
                 self._etiqueta_controlador.setText("Controller state: NO_DISPONIBLE")
         except Exception as e:
             self.puerto_conectado = None
+            self._boton_conectar.setText("CONECTAR")
             self._etiqueta_controlador.setText("Controller state: ERROR APERTURA")
             print(f"[ui_plato] error abriendo {ruta}: {e}", flush=True)
 

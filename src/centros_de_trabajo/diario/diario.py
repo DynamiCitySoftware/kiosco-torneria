@@ -29,11 +29,13 @@ class DiarioKiosco:
         self._ruta.parent.mkdir(parents=True, exist_ok=True)
         self._ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    def guardar(self, progreso: ProgresoWO) -> None:
+    def guardar(self, progreso):
         datos = self._leer_todo()
+        print(f"[diario] debug leer={datos} ruta={self._ruta}", flush=True)
         datos[str(progreso.wo_id)] = asdict(progreso)
+        print(f"[diario] debug a_escribir={datos}", flush=True)
         self._escribir_todo(datos)
-        print(f"[diario] guardado wo={progreso.wo_id} programa={progreso.programa_nombre} confirmadas={progreso.lineas_confirmadas}", flush=True)
+        print(f"[diario] debug en_disco={self._ruta.read_text(encoding='utf-8')}", flush=True)
         
     def cargar(self, wo_id: int) -> ProgresoWO | None:
         datos = self._leer_todo()

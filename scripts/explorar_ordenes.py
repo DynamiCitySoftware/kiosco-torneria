@@ -1,4 +1,4 @@
-# Ruta: scripts/explorar_ordenes.py en PC LAB — reemplazar TODO el archivo
+# Ruta: scripts/explorar_ordenes.py en PC LAB
 import sys
 import xmlrpc.client
 

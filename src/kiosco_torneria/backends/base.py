@@ -1,4 +1,4 @@
-# Ruta: src/centros_de_trabajo/backends/base.py en PC LAB - reemplazar TODO el archivo
+# Ruta: src/centros_de_trabajo/backends/base.py en PC LAB
 from dataclasses import dataclass
 from typing import Protocol
 

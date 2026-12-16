@@ -1,4 +1,4 @@
-# Ruta: scripts/leer_dispositivos_usb.py en PC LAB - reemplazar TODO el archivo
+# Ruta: scripts/leer_dispositivos_usb.py en PC LAB
 from pathlib import Path
 import time
 

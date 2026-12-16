@@ -1,13 +1,13 @@
-# Ruta: src/centros_de_trabajo/backends/odoo.py en PC LAB
+# Ruta: src/kiosco_torneria/backends/odoo.py en PC LAB
 import traceback
 import xmlrpc.client
 from pathlib import Path
 from xml.parsers.expat import ExpatError
 import json
 
-from centros_de_trabajo.backends.base import Resultado
-from centros_de_trabajo.core.manufactura import OrdenDeManufactura, agrupar_wos_en_mo
-from centros_de_trabajo.core.ordenes import Orden, OrdenDeTrabajo
+from kiosco_torneria.backends.base import Resultado
+from kiosco_torneria.core.manufactura import OrdenDeManufactura, agrupar_wos_en_mo
+from kiosco_torneria.core.ordenes import Orden, OrdenDeTrabajo
 
 MSG_RETORNO_NONE = "cannot marshal None"
 

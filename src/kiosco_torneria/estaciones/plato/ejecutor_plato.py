@@ -1,10 +1,10 @@
-# Ruta: src/centros_de_trabajo/estaciones/plato/ejecutor_plato.py
+# Ruta: src/kiosco_torneria/estaciones/plato/ejecutor_plato.py
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Callable
 
-from centros_de_trabajo.estaciones.plato.modelo_programa import ProgramaG
+from kiosco_torneria.estaciones.plato.modelo_programa import ProgramaG
 
 
 EnviarLinea = Callable[[str], bool]

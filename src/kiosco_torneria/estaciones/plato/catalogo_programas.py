@@ -1,10 +1,10 @@
-# Ruta: src/centros_de_trabajo/estaciones/plato/catalogo_programas.py en PC LAB - archivo nuevo completo
+# Ruta: src/kiosco_torneria/estaciones/plato/catalogo_programas.py en PC LAB - archivo nuevo completo
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from centros_de_trabajo.estaciones.plato.modelo_programa import ErrorG, ProgramaG
+from kiosco_torneria.estaciones.plato.modelo_programa import ErrorG, ProgramaG
 
 
 # VALOR_GENERICO_EXTS es genérico: aceptamos .nc y .tap porque son el mismo texto G.

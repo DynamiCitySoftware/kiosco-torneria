@@ -1,4 +1,4 @@
-# Ruta: src/centros_de_trabajo/diario/diario.py en PC LAB - archivo nuevo completo
+# Ruta: src/kiosco_torneria/diario/diario.py en PC LAB - archivo nuevo completo
 from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass

@@ -14,7 +14,7 @@
         ];
         shellHook = ''
           export PYTHONPATH="$PWD/src:$PYTHONPATH"
-          alias ui-plato='PYTHONPATH=src KIOSCO=0 python3 -c "from pathlib import Path; from PyQt6.QtWidgets import QApplication; import sys; from centros_de_trabajo.ui.plato.ui_plato import VentanaPlato; app=QApplication(sys.argv); w=VentanaPlato(Path('"'"'src/centros_de_trabajo/estaciones/plato/programas'"'"')); w.showNormal(); sys.exit(app.exec())"'
+          alias ui-plato='PYTHONPATH=src KIOSCO=0 python3 -c "from pathlib import Path; from PyQt6.QtWidgets import QApplication; import sys; from kiosco_torneria.ui.plato.ui_plato import VentanaPlato; app=QApplication(sys.argv); w=VentanaPlato(Path('"'"'src/kiosco_torneria/estaciones/plato/programas'"'"')); w.showNormal(); sys.exit(app.exec())"'
         '';
       };
 

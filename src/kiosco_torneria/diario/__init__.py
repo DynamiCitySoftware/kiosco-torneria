@@ -1,3 +1,3 @@
-from centros_de_trabajo.diario.diario import DiarioKiosco, ProgresoWO
+from kiosco_torneria.diario.diario import DiarioKiosco, ProgresoWO
 
 __all__ = ["DiarioKiosco", "ProgresoWO"]

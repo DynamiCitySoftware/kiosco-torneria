@@ -1,5 +1,5 @@
 # Ruta: tests/test_diario.py en PC LAB
-from centros_de_trabajo.diario.diario import DiarioKiosco, ProgresoWO
+from kiosco_torneria.diario.diario import DiarioKiosco, ProgresoWO
 
 def test_guardar_cargar_limpiar(tmp_path):
     diario = DiarioKiosco(tmp_path / "diario.json")

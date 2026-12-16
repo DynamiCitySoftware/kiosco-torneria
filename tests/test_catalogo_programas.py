@@ -1,7 +1,7 @@
 # tests/test_catalogo_programas.py
 from pathlib import Path
 
-from centros_de_trabajo.estaciones.plato.catalogo_programas import listar_programas
+from kiosco_torneria.estaciones.plato.catalogo_programas import listar_programas
 
 
 PROGRAMA_VALIDO = """\
@@ -62,7 +62,7 @@ def test_archivo_ilegible_no_rompe_listado(tmp_path: Path, monkeypatch):
     _escribir(tmp_path, "roto.nc", PROGRAMA_VALIDO)
 
     modelo_programa = __import__(
-        "centros_de_trabajo.estaciones.plato.modelo_programa",
+        "kiosco_torneria.estaciones.plato.modelo_programa",
         fromlist=["ProgramaG"],
     )
     real_desde_archivo = modelo_programa.ProgramaG.desde_archivo
@@ -73,7 +73,7 @@ def test_archivo_ilegible_no_rompe_listado(tmp_path: Path, monkeypatch):
         return real_desde_archivo(ruta)
 
     monkeypatch.setattr(
-        "centros_de_trabajo.estaciones.plato.catalogo_programas.ProgramaG.desde_archivo",
+        "kiosco_torneria.estaciones.plato.catalogo_programas.ProgramaG.desde_archivo",
         staticmethod(falla_selectiva),
     )
 

@@ -1,7 +1,7 @@
-# Ruta: src/centros_de_trabajo/politicas/base.py en PC LAB - reemplazar TODO el archivo
+# Ruta: src/kiosco_torneria/politicas/base.py en PC LAB - reemplazar TODO el archivo
 import abc
 import enum
-from centros_de_trabajo.core.ordenes import Orden, OrdenDeTrabajo
+from kiosco_torneria.core.ordenes import Orden, OrdenDeTrabajo
 
 class EstadoKiosco(enum.Enum):
     DETENIDO = "detenido"

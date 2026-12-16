@@ -1,6 +1,6 @@
 # Ruta: tests/test_ejecutor_plato.py
-from centros_de_trabajo.estaciones.plato.ejecutor_plato import ejecutar_programa
-from centros_de_trabajo.estaciones.plato.modelo_programa import ProgramaG
+from kiosco_torneria.estaciones.plato.ejecutor_plato import ejecutar_programa
+from kiosco_torneria.estaciones.plato.modelo_programa import ProgramaG
 
 
 PROGRAMA_VALIDO = """\

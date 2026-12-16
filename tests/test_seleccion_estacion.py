@@ -1,9 +1,9 @@
 # Ruta: tests/test_seleccion_estacion.py en PC LAB - archivo nuevo completo
 import pytest
 
-from centros_de_trabajo.core.ordenes import Orden, OrdenDeTrabajo
-from centros_de_trabajo.politicas.base import EstadoKiosco, EstacionDeTrabajo
-from centros_de_trabajo.ui.seleccion_centro import (
+from kiosco_torneria.core.ordenes import Orden, OrdenDeTrabajo
+from kiosco_torneria.politicas.base import EstadoKiosco, EstacionDeTrabajo
+from kiosco_torneria.ui.seleccion_centro import (
     filtrar_ordenes_por_estacion,
     elegir_estacion_por_nombre,
     contar_por_estacion,

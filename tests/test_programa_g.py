@@ -1,7 +1,7 @@
 # Ruta: tests/test_catalogo_programas.py en PC LAB - reemplazar TODO el archivo
 from pathlib import Path
 
-from centros_de_trabajo.estaciones.plato.catalogo_programas import listar_programas
+from kiosco_torneria.estaciones.plato.catalogo_programas import listar_programas
 
 
 PROGRAMA_VALIDO = """\
@@ -58,7 +58,7 @@ def test_archivo_ilegible_no_rompe_listado(tmp_path: Path, monkeypatch):
     buena = _escribir(tmp_path, "ok.nc", PROGRAMA_VALIDO)
     _escribir(tmp_path, "roto.nc", PROGRAMA_VALIDO)
     real_desde_archivo = __import__(
-        "centros_de_trabajo.estaciones.plato.modelo_programa", fromlist=["ProgramaG"]
+        "kiosco_torneria.estaciones.plato.modelo_programa", fromlist=["ProgramaG"]
     ).ProgramaG.desde_archivo
 
     def falla_selectiva(ruta: Path):
@@ -67,7 +67,7 @@ def test_archivo_ilegible_no_rompe_listado(tmp_path: Path, monkeypatch):
         return real_desde_archivo(ruta)
 
     monkeypatch.setattr(
-        "centros_de_trabajo.estaciones.plato.catalogo_programas.ProgramaG.desde_archivo",
+        "kiosco_torneria.estaciones.plato.catalogo_programas.ProgramaG.desde_archivo",
         staticmethod(falla_selectiva),
     )
 

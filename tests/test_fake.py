@@ -1,6 +1,6 @@
 # Ruta: tests/test_fake.py en PC LAB
-from centros_de_trabajo.backends.fake import FakeBackend
-from centros_de_trabajo.core.ordenes import Orden, OrdenDeTrabajo
+from kiosco_torneria.backends.fake import FakeBackend
+from kiosco_torneria.core.ordenes import Orden, OrdenDeTrabajo
 
 
 def _orden_horno(id_odoo=34):

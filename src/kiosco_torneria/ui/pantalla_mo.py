@@ -1,14 +1,14 @@
-# Ruta: src/centros_de_trabajo/ui/pantalla_mo.py en PC LAB - reemplazar TODO el archivo
+# Ruta: src/kiosco_torneria/ui/pantalla_mo.py en PC LAB - reemplazar TODO el archivo
 from __future__ import annotations
 
 from pathlib import Path
 
 from PyQt6.QtWidgets import QListWidget, QLabel, QMainWindow, QPushButton, QVBoxLayout, QWidget
 
-from centros_de_trabajo.backends.base import Backend
-from centros_de_trabajo.core.manufactura import OrdenDeManufactura, es_automatizada
-from centros_de_trabajo.core.ordenes import Orden, OrdenDeTrabajo
-from centros_de_trabajo.diario.diario import DiarioKiosco
+from kiosco_torneria.backends.base import Backend
+from kiosco_torneria.core.manufactura import OrdenDeManufactura, es_automatizada
+from kiosco_torneria.core.ordenes import Orden, OrdenDeTrabajo
+from kiosco_torneria.diario.diario import DiarioKiosco
 
 
 def clasificar_wos(wos: list[OrdenDeTrabajo]) -> list[tuple[OrdenDeTrabajo, str]]:
@@ -22,7 +22,7 @@ class VentanaMO(QMainWindow):
     def __init__(self, backend_a_usar: Backend, carpeta_programas: Path | None = None, diario: DiarioKiosco | None = None) -> None:
         super().__init__()
         self._backend = backend_a_usar
-        # carpeta_programas es VALOR GENERICO, ej Path("src/centros_de_trabajo/estaciones/plato/programas")
+        # carpeta_programas es VALOR GENERICO, ej Path("src/kiosco_torneria/estaciones/plato/programas")
         self._carpeta = carpeta_programas
         self._diario = diario
         self._mos: list[OrdenDeManufactura] = []
@@ -108,8 +108,8 @@ class VentanaMO(QMainWindow):
             self._etiqueta_detalle.setText(f"WO {wo.id_odoo} en {wo.workcenter_nombre} sin UI todavía")
             print(f"[pantalla_mo] abrir sin UI para {wo.workcenter_nombre}", flush=True)
             return
-        from centros_de_trabajo.ui.plato.ui_plato import VentanaPlato
-        carpeta = self._carpeta if self._carpeta is not None else Path("src/centros_de_trabajo/estaciones/plato/programas")
+        from kiosco_torneria.ui.plato.ui_plato import VentanaPlato
+        carpeta = self._carpeta if self._carpeta is not None else Path("src/kiosco_torneria/estaciones/plato/programas")
         mo_id = self.mo_elegida.id_odoo if self.mo_elegida is not None else None
         print(f"[pantalla_mo] abriendo plato para WO {wo.id_odoo} mo={mo_id} carpeta={carpeta}", flush=True)
         self._ventana_hija = VentanaPlato(

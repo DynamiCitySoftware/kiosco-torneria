@@ -1,5 +1,5 @@
 # Ruta: tests/test_ordenes.py en PC LAB - archivo nuevo completo
-from centros_de_trabajo.core.ordenes import OrdenDeTrabajo
+from kiosco_torneria.core.ordenes import OrdenDeTrabajo
 
 
 def test_desde_odoo_mapea_workcenter_y_cronometro():

@@ -1,9 +1,9 @@
-# Ruta: src/centros_de_trabajo/backends/base.py en PC LAB
+# Ruta: src/kiosco_torneria/backends/base.py en PC LAB
 from dataclasses import dataclass
 from typing import Protocol
 
-from centros_de_trabajo.core.ordenes import Orden, OrdenDeTrabajo
-from centros_de_trabajo.core.manufactura import OrdenDeManufactura
+from kiosco_torneria.core.ordenes import Orden, OrdenDeTrabajo
+from kiosco_torneria.core.manufactura import OrdenDeManufactura
 
 
 @dataclass(frozen=True)

@@ -1,9 +1,9 @@
-# Ruta: src/centros_de_trabajo/ui/seleccion_centro.py en PC LAB - reemplazar TODO el archivo
+# Ruta: src/kiosco_torneria/ui/seleccion_centro.py en PC LAB - reemplazar TODO el archivo
 from PyQt6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QListWidget, QPushButton, QLabel
 
-from centros_de_trabajo.backends.base import Backend
-from centros_de_trabajo.core.ordenes import OrdenDeTrabajo
-from centros_de_trabajo.politicas.base import EstacionDeTrabajo
+from kiosco_torneria.backends.base import Backend
+from kiosco_torneria.core.ordenes import OrdenDeTrabajo
+from kiosco_torneria.politicas.base import EstacionDeTrabajo
 
 
 def filtrar_ordenes_por_estacion(

@@ -1,7 +1,7 @@
-# Ruta: src/centros_de_trabajo/backends/fake.py en PC LAB - reemplazar TODO el archivo
-from centros_de_trabajo.backends.base import Resultado
-from centros_de_trabajo.core.manufactura import OrdenDeManufactura, agrupar_wos_en_mo
-from centros_de_trabajo.core.ordenes import Orden, OrdenDeTrabajo
+# Ruta: src/kiosco_torneria/backends/fake.py en PC LAB - reemplazar TODO el archivo
+from kiosco_torneria.backends.base import Resultado
+from kiosco_torneria.core.manufactura import OrdenDeManufactura, agrupar_wos_en_mo
+from kiosco_torneria.core.ordenes import Orden, OrdenDeTrabajo
 
 
 class FakeBackend:

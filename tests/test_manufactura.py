@@ -1,10 +1,10 @@
 # Ruta: tests/test_manufactura.py en PC LAB - archivo nuevo completo
-from centros_de_trabajo.core.manufactura import (
+from kiosco_torneria.core.manufactura import (
     WS_MANUAL_NOMBRE,
     agrupar_wos_en_mo,
     es_automatizada,
 )
-from centros_de_trabajo.core.ordenes import OrdenDeTrabajo
+from kiosco_torneria.core.ordenes import OrdenDeTrabajo
 
 
 def _wo(wo_id: int, centro: str) -> OrdenDeTrabajo:

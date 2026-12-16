@@ -1,6 +1,6 @@
 import pytest
 
-from centros_de_trabajo.config import Config
+from kiosco_torneria.config import Config
 
 
 def test_por_defecto_es_fake(monkeypatch):

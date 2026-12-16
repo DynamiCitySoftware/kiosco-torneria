@@ -1,4 +1,4 @@
-# Ruta: src/centros_de_trabajo/estaciones/inventario.py en PC LAB - reemplazar TODO el archivo
+# Ruta: src/kiosco_torneria/estaciones/inventario.py en PC LAB
 from __future__ import annotations
 
 from dataclasses import dataclass

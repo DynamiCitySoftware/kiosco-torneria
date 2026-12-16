@@ -1,6 +1,6 @@
 # Ruta: tests/test_estacion.py en PC LAB - archivo nuevo completo
-from centros_de_trabajo.core.ordenes import Orden, OrdenDeTrabajo
-from centros_de_trabajo.politicas.base import EstadoKiosco, EstacionDeTrabajo
+from kiosco_torneria.core.ordenes import Orden, OrdenDeTrabajo
+from kiosco_torneria.politicas.base import EstadoKiosco, EstacionDeTrabajo
 
 
 class EstacionFalsa(EstacionDeTrabajo):

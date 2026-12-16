@@ -1,17 +1,17 @@
-# Ruta: src/centros_de_trabajo/main.py en PC LAB - reemplazar TODO el archivo
+# Ruta: src/kiosco_torneria/main.py en PC LAB - reemplazar TODO el archivo
 import os
 import sys
 from pathlib import Path
 from PyQt6.QtWidgets import QApplication
 
-from centros_de_trabajo.backends.base import Backend
-from centros_de_trabajo.backends.fake import FakeBackend
-from centros_de_trabajo.backends.odoo import OdooBackend
-from centros_de_trabajo.config import Config
-from centros_de_trabajo.core.manufactura import WS_MANUAL_NOMBRE
-from centros_de_trabajo.core.ordenes import OrdenDeTrabajo
-from centros_de_trabajo.diario.diario import DiarioKiosco
-from centros_de_trabajo.ui.pantalla_mo import VentanaMO
+from kiosco_torneria.backends.base import Backend
+from kiosco_torneria.backends.fake import FakeBackend
+from kiosco_torneria.backends.odoo import OdooBackend
+from kiosco_torneria.config import Config
+from kiosco_torneria.core.manufactura import WS_MANUAL_NOMBRE
+from kiosco_torneria.core.ordenes import OrdenDeTrabajo
+from kiosco_torneria.diario.diario import DiarioKiosco
+from kiosco_torneria.ui.pantalla_mo import VentanaMO
 
 
 def _fake_con_mo1() -> FakeBackend:

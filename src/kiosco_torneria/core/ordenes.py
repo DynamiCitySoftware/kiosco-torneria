@@ -1,4 +1,4 @@
-# Ruta: src/centros_de_trabajo/core/ordenes.py en PC LAB
+# Ruta: src/kiosco_torneria/core/ordenes.py en PC LAB
 from dataclasses import dataclass
 from enum import Enum
 

@@ -1,9 +1,9 @@
-# Ruta: src/centros_de_trabajo/core/manufactura.py en PC LAB - archivo nuevo completo
+# Ruta: src/kiosco_torneria/core/manufactura.py en PC LAB - archivo nuevo completo
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from centros_de_trabajo.core.ordenes import OrdenDeTrabajo
+from kiosco_torneria.core.ordenes import OrdenDeTrabajo
 
 
 # VALOR REAL para tu taller: la WO manual siempre cuelga de este centro.

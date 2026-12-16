@@ -1,22 +1,16 @@
+# Ruta: src/kiosco_torneria/core/ordenes.py en PC LAB - reemplazar TODO el archivo
 from dataclasses import dataclass
 from enum import Enum
+
+from kiosco_torneria.estaciones.registro import (
+    TIPO_PROGRAMA_NINGUNO,
+    tipo_programa_para,
+)
 
 
 class Orden(Enum):
     INICIAR = "iniciar"
     TERMINAR = "terminar"
-
-
-TIPO_PROGRAMA_G = "programa_g"
-TIPO_PROGRAMA_CURVA = "programa_curva_temperatura"
-TIPO_PROGRAMA_NINGUNO = "ninguno"
-
-# VALOR GENERICO de mapa: clave es workcenter_nombre exacto de Odoo, valor es tipo de programa.
-# Ej real: "Plato" -> "programa_g", "Horno Microondas" -> "programa_curva_temperatura".
-TIPO_PROGRAMA_POR_WORKCENTER = {
-    "Plato": TIPO_PROGRAMA_G,
-    "Horno Microondas": TIPO_PROGRAMA_CURVA,
-}
 
 
 @dataclass(frozen=True)
@@ -52,10 +46,7 @@ class OrdenDeTrabajo:
 
     @property
     def tipo_programa_requerido(self) -> str:
-        # VALOR GENERICO de retorno: "programa_g" para plato/WEDM, "programa_curva_temperatura" para horno.
-        return TIPO_PROGRAMA_POR_WORKCENTER.get(
-            self.workcenter_nombre, TIPO_PROGRAMA_NINGUNO
-        )
+        return tipo_programa_para(self.workcenter_nombre)
 
     @property
     def requiere_programa(self) -> bool:

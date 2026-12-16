@@ -1,4 +1,4 @@
-# Ruta: src/centros_de_trabajo/ui/plato/ui_plato.py en PC LAB
+# Ruta: src/kiosco_torneria/ui/plato/ui_plato.py en PC LAB
 from __future__ import annotations
 
 from pathlib import Path
@@ -20,12 +20,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from centros_de_trabajo.backends.base import Backend
-from centros_de_trabajo.core.ordenes import Orden
-from centros_de_trabajo.diario.diario import DiarioKiosco, ProgresoWO
-from centros_de_trabajo.estaciones.plato.ejecutor_plato import ejecutar_programa
-from centros_de_trabajo.estaciones.inventario_puertos import listar_puertos
-from centros_de_trabajo.estaciones.plato.catalogo_programas import (
+from kiosco_torneria.backends.base import Backend
+from kiosco_torneria.core.ordenes import Orden
+from kiosco_torneria.diario.diario import DiarioKiosco, ProgresoWO
+from kiosco_torneria.estaciones.plato.ejecutor_plato import ejecutar_programa
+from kiosco_torneria.estaciones.inventario_puertos import listar_puertos
+from kiosco_torneria.estaciones.plato.catalogo_programas import (
     EntradaCatalogo,
     listar_programas,
 )
@@ -50,7 +50,7 @@ class VentanaPlato(QMainWindow):
         kiosco: bool = False,
     ) -> None:
         super().__init__()
-        # carpeta_programas es VALOR GENERICO, ej Path("src/centros_de_trabajo/estaciones/plato/programas")
+        # carpeta_programas es VALOR GENERICO, ej Path("src/kiosco_torneria/estaciones/plato/programas")
         # wo_id es VALOR GENERICO, ej 11 para WO1 de MO1. Si es None, la ventana trabaja sin Odoo.
         self._carpeta = carpeta_programas
         self._wo_id = wo_id

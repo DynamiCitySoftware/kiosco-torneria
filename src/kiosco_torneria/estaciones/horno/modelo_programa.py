@@ -1,0 +1,2 @@
+class ProgramaCurvaTemperatura:
+    pass

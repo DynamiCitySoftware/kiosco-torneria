@@ -1,4 +1,3 @@
-# Ruta: src/kiosco_torneria/core/ordenes.py en PC LAB
 from dataclasses import dataclass
 from enum import Enum
 
@@ -8,15 +7,27 @@ class Orden(Enum):
     TERMINAR = "terminar"
 
 
+TIPO_PROGRAMA_G = "programa_g"
+TIPO_PROGRAMA_CURVA = "programa_curva_temperatura"
+TIPO_PROGRAMA_NINGUNO = "ninguno"
+
+# VALOR GENERICO de mapa: clave es workcenter_nombre exacto de Odoo, valor es tipo de programa.
+# Ej real: "Plato" -> "programa_g", "Horno Microondas" -> "programa_curva_temperatura".
+TIPO_PROGRAMA_POR_WORKCENTER = {
+    "Plato": TIPO_PROGRAMA_G,
+    "Horno Microondas": TIPO_PROGRAMA_CURVA,
+}
+
+
 @dataclass(frozen=True)
 class OrdenDeTrabajo:
     id_odoo: int
-    operacion_nombre: str  # ej: "horneado simple", viene de WO['name']
-    estado_odoo: str  # ej: "ready", "progress", "done", "cancel"
-    workcenter_nombre: str  # ej: "Horno Microondas", viene de WO['workcenter_id'][1]
+    operacion_nombre: str
+    estado_odoo: str
+    workcenter_nombre: str
     usuario_es_responsable: bool
     existe_cronometro_para_usuario: bool
-    duracion_minutos: float  # mapea WO['duration'], es tiempo_proceso sum(time_ids)
+    duracion_minutos: float
 
     @classmethod
     def desde_odoo(
@@ -38,3 +49,14 @@ class OrdenDeTrabajo:
             existe_cronometro_para_usuario=uid_actual in working_ids,
             duracion_minutos=float(registro_odoo.get("duration") or 0.0),
         )
+
+    @property
+    def tipo_programa_requerido(self) -> str:
+        # VALOR GENERICO de retorno: "programa_g" para plato/WEDM, "programa_curva_temperatura" para horno.
+        return TIPO_PROGRAMA_POR_WORKCENTER.get(
+            self.workcenter_nombre, TIPO_PROGRAMA_NINGUNO
+        )
+
+    @property
+    def requiere_programa(self) -> bool:
+        return self.tipo_programa_requerido != TIPO_PROGRAMA_NINGUNO

@@ -1,4 +1,4 @@
-# Ruta: src/kiosco_torneria/estaciones/horno/catalogo_programas.py en PC LAB - archivo nuevo completo
+# Ruta: src/kiosco_torneria/estaciones/horno/catalogo_programas.py en PC LAB
 from __future__ import annotations
 
 from dataclasses import dataclass, field

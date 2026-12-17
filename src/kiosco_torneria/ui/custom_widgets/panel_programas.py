@@ -1,27 +1,35 @@
-# Ruta: src/kiosco_torneria/ui/custom_widgets/panel_programas.py en PC LAB - archivo nuevo completo
+# Ruta: src/kiosco_torneria/ui/custom_widgets/panel_programas.py
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Callable
 
+from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QLabel, QListWidget, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 
 
 class PanelProgramas(QWidget):
     """Lista, visor, CARGAR y EJECUTAR. Delega listado y validez a funciones inyectadas."""
 
+    ejecucion_solicitada = pyqtSignal()
+
     def __init__(
         self,
         carpeta: Path,
         listar_fn: Callable[[Path], list],
+        validar_fn: Callable[[object], list] | None = None,
         titulo: str = "2) Programas",
+        detalle_vacio: str = "Detalle: carpeta sin programas compatibles",
         parent=None,
     ) -> None:
         super().__init__(parent)
-        # carpeta es VALOR GENERICO, ej real Path("src/kiosco_torneria/estaciones/plato/programas")
-        # listar_fn es VALOR GENERICO, ej real listar_programas de plato u horno
+        # carpeta es VALOR GENERICO, ej Path("src/kiosco_torneria/estaciones/plato/programas")
+        # listar_fn es VALOR GENERICO, ej listar_programas de plato u horno
+        # validar_fn es VALOR GENERICO, ej lambda programa: programa.validar_para_plato()
         self._carpeta = carpeta
         self._listar_fn = listar_fn
+        self._validar_fn = validar_fn
+        self._detalle_vacio = detalle_vacio
         self._entradas: list = []
         self.programa_cargado = None
 
@@ -48,11 +56,15 @@ class PanelProgramas(QWidget):
 
         self.lista.currentRowChanged.connect(self._al_seleccionar)
         self.boton_cargar.clicked.connect(self._al_cargar)
+        self.boton_ejecutar.clicked.connect(self.ejecucion_solicitada.emit)
         self.boton_actualizar.clicked.connect(self.recargar)
         self.recargar()
 
     def recargar(self) -> None:
         print(f"[panel_programas] listando {self._carpeta}", flush=True)
+        self.programa_cargado = None
+        self.boton_ejecutar.setEnabled(False)
+        self.etiqueta_estado.setText("Sin programa cargado")
         self._entradas = self._listar_fn(self._carpeta)
         self.lista.clear()
         for entrada in self._entradas:
@@ -63,6 +75,7 @@ class PanelProgramas(QWidget):
             self.lista.setCurrentRow(0)
         else:
             self.visor.clear()
+            self.etiqueta_detalle.setText(self._detalle_vacio)
 
     def entrada_seleccionada(self):
         fila = self.lista.currentRow()
@@ -83,7 +96,8 @@ class PanelProgramas(QWidget):
             self.etiqueta_detalle.setText(f"Detalle: {entrada.nombre} válido, {entrada.cantidad_lineas} líneas")
         else:
             resumen = "; ".join(f"L{e.linea_nro}: {e.motivo}" for e in entrada.errores[:3])
-            self.etiqueta_detalle.setText(f"Detalle: {entrada.nombre} inválido -> {resumen}")
+            resto = "" if len(entrada.errores) <= 3 else f" (+{len(entrada.errores)-3} más)"
+            self.etiqueta_detalle.setText(f"Detalle: {entrada.nombre} inválido -> {resumen}{resto}")
 
     def _al_cargar(self) -> None:
         entrada = self.entrada_seleccionada()
@@ -92,6 +106,23 @@ class PanelProgramas(QWidget):
             self.boton_ejecutar.setEnabled(False)
             self.etiqueta_estado.setText("No cargado: programa inválido")
             return
+        if self._validar_fn is not None:
+            errores = self._validar_fn(entrada.programa)
+            if errores:
+                self.programa_cargado = None
+                self.boton_ejecutar.setEnabled(False)
+                self.etiqueta_estado.setText(f"No cargado: {entrada.nombre} ya no pasa la validación")
+                print(f"[panel_programas] bloqueo carga {entrada.nombre} errores={[(e.linea_nro, e.motivo) for e in errores]}", flush=True)
+                return
         self.programa_cargado = entrada
         self.boton_ejecutar.setEnabled(True)
         self.etiqueta_estado.setText(f"Cargado: {entrada.nombre}")
+
+    def establecer_estado(self, texto: str) -> None:
+        self.etiqueta_estado.setText(texto)
+
+    def bloquear_ejecucion(self, texto: str, descartar_programa: bool = False) -> None:
+        self.boton_ejecutar.setEnabled(False)
+        self.etiqueta_estado.setText(texto)
+        if descartar_programa:
+            self.programa_cargado = None

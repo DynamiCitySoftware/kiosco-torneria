@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
 from kiosco_torneria.backends.base import Backend
 from kiosco_torneria.core.ordenes import Orden
 from kiosco_torneria.diario.diario import DiarioKiosco, ProgresoWO
-from kiosco_torneria.estaciones.inventario import listar_puertos
+from kiosco_torneria.estaciones.inventario_puertos import listar_puertos
 from kiosco_torneria.estaciones.plato.catalogo_programas import listar_programas
 from kiosco_torneria.estaciones.plato.ejecutor_plato import ejecutar_programa
 from kiosco_torneria.ui.custom_widgets.etiqueta_wo import EtiquetaWO

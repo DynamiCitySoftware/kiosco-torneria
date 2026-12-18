@@ -1,4 +1,4 @@
-# Ruta: src/kiosco_torneria/estaciones/inventario.py en PC LAB
+# Ruta: src/kiosco_torneria/estaciones/inventario_puertos.py en PC LAB
 from __future__ import annotations
 
 from dataclasses import dataclass

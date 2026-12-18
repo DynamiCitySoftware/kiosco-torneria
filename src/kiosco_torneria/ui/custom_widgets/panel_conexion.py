@@ -1,4 +1,4 @@
-# panel_conexion.py
+# Ruta: src/kiosco_torneria/ui/custom_widgets/panel_conexion.py en PC LAB
 from __future__ import annotations
 
 import time
@@ -19,12 +19,14 @@ TIMEOUT_SERIE_SEG = 2.0
 
 
 class PanelConexion(QWidget):
-    """Lista puertos y gestiona la conexión serie, sin conocer la estación."""
+    """Lista puertos y gestiona toda la serie. La UI no abre ni lee serial."""
 
     mensaje_consola = pyqtSignal(str)
 
     def __init__(self, listar_puertos_fn, parent=None) -> None:
         super().__init__(parent)
+        # listar_puertos_fn es VALOR GENERICO de inyección.
+        # Valor real a pasar: listar_puertos de kiosco_torneria.estaciones.inventario_puertos
         self._listar_puertos_fn = listar_puertos_fn
         self._serie = None
         self.puerto_conectado: str | None = None
@@ -183,3 +185,37 @@ class PanelConexion(QWidget):
             self.boton_conectar.setText("CONECTAR")
             self.etiqueta_estado.setText("Controller state: DESCONECTADO")
             print(f"[panel_conexion] desconectado motivo={motivo}", flush=True)
+
+    def enviar_y_esperar_ok(self, texto: str) -> bool:
+        # texto es VALOR GENERICO de comando, ej "$$", "$J=G21G91X1.0F102", "G0 X0 Y0"
+        serie = self._serie
+        if serie is None:
+            self.mensaje_consola.emit("! no hay conexión serie")
+            return False
+        try:
+            serie.write((texto + "\n").encode())
+            limite = time.monotonic() + TIMEOUT_SERIE_SEG + 2.0
+            while time.monotonic() < limite:
+                raw = serie.readline()
+                if not raw:
+                    continue
+                respuesta = raw.decode(errors="replace").rstrip("\r\n")
+                if not respuesta:
+                    continue
+                if respuesta.startswith("<"):
+                    self.mensaje_consola.emit(f"< {respuesta}")
+                    print(f"[panel_conexion] estado {respuesta!r}", flush=True)
+                    continue
+                self.mensaje_consola.emit(f"< {respuesta}")
+                print(f"[panel_conexion] recibe {respuesta!r}", flush=True)
+                baja = respuesta.strip().lower()
+                if baja == "ok":
+                    return True
+                if baja.startswith("error") or "alarm" in baja:
+                    return False
+            print("[panel_conexion] sin respuesta ok/timeout", flush=True)
+            return False
+        except Exception as error:
+            self.mensaje_consola.emit(f"! error serie: {error}")
+            print(f"[panel_conexion] error serie {error}", flush=True)
+            return False

@@ -16,12 +16,12 @@ class EntradaCatalogo:
     nombre: str
     ruta: Path
     programa: ProgramaG | None
-    errores: list[ErrorG] = field(default_factory=list)
+    errores_codigo_g: list[ErrorG] = field(default_factory=list)
     error_carga: str | None = None
 
     @property
     def valido(self) -> bool:
-        return self.error_carga is None and not self.errores
+        return self.error_carga is None and not self.errores_codigo_g
 
     @property
     def cantidad_lineas(self) -> int:
@@ -52,18 +52,18 @@ def listar_programas(carpeta: Path) -> list[EntradaCatalogo]:
                     nombre=ruta.name,
                     ruta=ruta,
                     programa=None,
-                    errores=[],
+                    errores_codigo_g=[],
                     error_carga=str(e),
                 )
             )
             continue
-        errores = programa.validar_para_plato()
+        errores_codigo_g = programa.validar_para_plato()
         entradas.append(
             EntradaCatalogo(
                 nombre=ruta.name,
                 ruta=ruta,
                 programa=programa,
-                errores=errores,
+                errores_codigo_g=errores_codigo_g,
                 error_carga=None,
             )
         )

@@ -1,4 +1,4 @@
-# Ruta: src/kiosco_torneria/core/ordenes.py en PC LAB - reemplazar TODO el archivo
+# Ruta: src/kiosco_torneria/core/ordenes.py en PC LAB
 from dataclasses import dataclass
 from enum import Enum
 

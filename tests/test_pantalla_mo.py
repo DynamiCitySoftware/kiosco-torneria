@@ -1,9 +1,9 @@
-# Ruta: tests/test_pantalla_mo.py en PC LAB - archivo nuevo completo
+# Ruta: tests/test_pantalla_mo.py en PC LAB
 from kiosco_torneria.backends.fake import FakeBackend
-from kiosco_torneria.core.manufactura import WS_MANUAL_NOMBRE
 from kiosco_torneria.core.ordenes import OrdenDeTrabajo
 from kiosco_torneria.ui.pantalla_mo import clasificar_wos
 
+WS_MANUAL_NOMBRE = "WS DE TRABAJO MANUAL"
 
 def test_mo1_con_auto_y_manual():
     wo1 = OrdenDeTrabajo(11, "corte plato", "ready", "Plato", False, False, 0.0)

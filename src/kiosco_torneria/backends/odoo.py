@@ -154,6 +154,7 @@ class OdooBackend:
         uid = self._uid
         registros_por_id = {}
         offset = 0
+        
         while True:
             pagina = self._ejecutar("mrp.workorder", "search_read", [DOMINIO_WO_ACTIVAS],
                 {"fields": CAMPOS_LISTADO_WO, "limit": TAMANO_PAGINA_LISTADO, "offset": offset, "order": "id asc"})

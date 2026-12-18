@@ -5,7 +5,7 @@ import xmlrpc.client
 from pathlib import Path
 from xml.parsers.expat import ExpatError
 
-URL = "https://torneria.dynamicity.com.ar"   # sin ruta y sin "/" final
+URL = "https://torneria.dynamicity.com.ar"
 DB = "torneria_db"
 USER = "operador@gmail.com"
 KEY_FILE = Path("/var/lib/centro-trabajo/odoo.key")

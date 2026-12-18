@@ -54,7 +54,7 @@ def test_marca_valido_e_invalido_sin_ocultar(tmp_path: Path):
     assert por_nombre["ok.nc"].valido is True
     assert por_nombre["ok.nc"].cantidad_lineas == 7
     assert por_nombre["mal.nc"].valido is False
-    assert len(por_nombre["mal.nc"].errores) >= 1
+    assert len(por_nombre["mal.nc"].errores_codigo_g) >= 1
 
 
 def test_archivo_ilegible_no_rompe_listado(tmp_path: Path, monkeypatch):
